@@ -101,7 +101,7 @@ Questions asked in the chat go to `POST /api/query/stream`. While the pipeline r
 
 **Document viewer.** A document opens beside the conversation from three places: a document citation under an answer, a file in the session upload list, or the corpus list in the documents rail. A PDF is shown page by page, and when it was opened from a citation, the cited passage is highlighted on pages that have a text layer. An image is shown as itself. A DOCX has no fixed pages, so it shows its extracted text. The "Extracted text" tab shows what was indexed from the current page, labelled by how it was obtained (text layer, vision model, or OCR), which is the quickest way to check a table or chart transcription against the page it came from.
 
-The viewer needs the original file. Uploads keep theirs: corpus uploads in `backend/data/documents/`, session uploads inside the session's own directory, removed with the document or the session. For the corpus ingested by the script, originals are read from `data/corpus/files/`. When no original is found, the viewer still shows the indexed text.
+The viewer needs the original file. Uploads keep theirs: corpus uploads in `backend/data/documents/`, session uploads inside the session's own directory, removed with the document or the session. For the corpus ingested by the script, originals are read from `CORPUS_FILES_DIR` (default `data/amu_corpus/files/`). When no original is found, the viewer still shows the indexed text.
 
 **Logs.** The backend logs one line per request (`METHOD path status duration id=<request id>`) and one summary line per answered query, at the level set by `LOG_LEVEL` in `backend/.env` (default `INFO`; health checks log at `DEBUG`). The frontend logs the same request line to the browser console with an `[api]` prefix, at `NEXT_PUBLIC_LOG_LEVEL` in `frontend/.env.local`. Both sides print the same request id (the `X-Request-ID` response header), so a browser line can be matched to its backend line.
 
@@ -141,7 +141,21 @@ npm run build                      # full build, includes type checking
 
 ## 8.5 Fetching the Corpus
 
-The corpus documents are git-ignored; `data/corpus/manifest.csv` is the tracked artefact and the documents are re-fetchable from it. This keeps a 250 MB corpus out of the repository while letting both machines reproduce an identical one.
+The system now answers over the **AMU corpus** in `data/amu_corpus/`: 146 official documents of Aligarh Muslim University (admission guides, examination regulations, the Act, Statutes and Ordinances, leave, pension and service rules, hostel rules, scholarships and forms). `data/amu_corpus/README.md` lists every document by category, its source, and which files are official versus converted from web pages. The original mixed general-domain corpus in `data/corpus/` is kept for reproducing the research evaluation (see 8.10) but is no longer indexed.
+
+In both cases the documents are git-ignored; the `manifest.csv` beside them is the tracked artefact and the documents are re-fetchable from it.
+
+### AMU corpus
+
+```bash
+./scripts/fetch_corpus.sh data/amu_corpus/manifest.csv data/amu_corpus/files
+```
+
+Two caveats. `amu.ac.in` and `api.amu.ac.in` serve an incomplete TLS certificate chain, so Git Bash's `curl` can fail on them where Windows' built-in `C:\Windows\System32\curl.exe` succeeds; fetch any failures with that. And the 21 files whose manifest `origin` is `converted-by-claude` were built from AMU web pages, so their `source_url` is an HTML page, not a downloadable file; the README explains how they were made.
+
+### Original general corpus
+
+This keeps a 250 MB corpus out of the repository while letting both machines reproduce an identical one.
 
 **Requires a POSIX shell** (Git Bash on Windows), plus `curl` and a Python interpreter:
 
@@ -185,6 +199,18 @@ python scripts/validate_corpus.py --write-summary    # regenerate MANIFEST.md
 
 ## 8.6 Ingesting Documents
 
+### With the ingest script
+
+The usual way to build the index from a folder of documents. From `backend/`, with the virtual environment activated:
+
+```bash
+python scripts/ingest_corpus.py --allow-truncation --summary-json run.json
+```
+
+It ingests `data/amu_corpus/files/` by default; `--corpus-dir path/to/folder` points it elsewhere. `--allow-truncation` keeps the best pages when more pages qualify for vision than `MAX_VISION_PAGES` allows; without it such a run stops with exit code 2. Run with `--plan-vision` first to see the vision selection without any API call. The script stops at the first Gemini API error (exit code 3); running it again resumes, because vision responses, OCR results and embeddings are cached. A `429 RESOURCE_EXHAUSTED` is often the per-minute limit, so wait a few minutes and run again before assuming the daily quota is spent.
+
+A full AMU ingest (146 documents, about 2,900 pages, 4,727 passages) took about three hours on the free tier, almost all of it embedding and vision calls.
+
 ### Through the browser
 
 Start both services, open http://localhost:3000/chat, and drop files onto the upload panel. Progress is shown for the upload, then for extraction and indexing. The result reports how many passages were indexed, broken down by extraction method, and names any file that failed with its reason.
@@ -223,13 +249,9 @@ The response reports per-file success and failure:
 }
 ```
 
-**Expect a full-corpus ingest to take roughly 30 to 45 minutes.** The model calls are nearly all of it. Across the 50-document corpus the vision plan selects about 74 units (the 12 standalone images, 8 embedded DOCX images, and some 54 PDF pages with tables or charts), each a 15 to 30 second call, and about 560 passages are embedded at the 0.9 second pacing that keeps the embedding API inside its free-tier ceiling. OCR runs locally with Tesseract on the 30 scanned pages of the two CIA PDFs and on any page whose vision reply was unusable, at about a second per page.
+The original 50-document corpus takes roughly 30 to 45 minutes, nearly all of it vision calls (15 to 30 seconds each) and paced embedding. A larger key pool reduces rate-limit stalls but not per-call latency.
 
-A larger key pool reduces rate-limit stalls but not per-call latency, so it helps only if the run is actually being throttled.
-
-Three properties make a run safe to interrupt. Vision responses and OCR results are cached by image content, so a re-run does not pay for either twice. Passage identifiers are deterministic and a re-ingested document replaces its earlier passages, so running the same files again does not duplicate them. And each embedding batch is written as soon as it succeeds.
-
-One property makes it worth batching anyway: `ingest_files` extracts every file before it indexes anything. If a 50-file request dies during extraction, nothing from that request is indexed, and the extraction work (though not the API cost) is repeated.
+A run is safe to interrupt and repeat: caches, deterministic passage ids and per-batch writes mean nothing is paid for twice or duplicated (3.1). Batching still helps, because `ingest_files` extracts every file before it indexes anything, so a request that dies during extraction indexes nothing.
 
 Limits enforced by the endpoint: 60 files per request, 50 MB per file, and `.pdf`, `.docx`, `.jpg`, `.jpeg`, `.png` only. Type is decided by sniffing magic bytes, not by the extension or the declared Content-Type. An unsupported or oversized file is reported on its own and the rest of the batch still ingests.
 
@@ -237,11 +259,7 @@ Limits enforced by the endpoint: 60 files per request, 50 MB per file, and `.pdf
 
 ## 8.7 OCR
 
-Tesseract is the only OCR engine. It runs on scanned PDF pages, which go to it directly, and on pages where the vision reply was unusable. A page takes about a second.
-
-`TESSERACT_CMD` in `backend/.env` names the binary. It defaults to the vendored copy at `vendor/tesseract/tesseract.exe`, and a relative path is resolved against the repository root. If the binary cannot be run, every page that needs OCR is reported as a per-file error naming that path.
-
-Tesseract returns text in reading order and does not recover table rows and columns, so a table on a scanned page is indexed as flattened text. Results are cached in `backend/data/cache/ocr/`, so a run that is stopped and started again does not recognise the same page twice.
+`TESSERACT_CMD` in `backend/.env` names the binary. It defaults to the vendored copy at `vendor/tesseract/tesseract.exe`, and a relative path is resolved against the repository root. If the binary cannot be run, every page that needs OCR is reported as a per-file error naming that path. Results are cached in `backend/data/cache/ocr/`. How OCR fits into extraction is in 3.1.
 
 ---
 
@@ -254,8 +272,11 @@ Tesseract returns text in reading order and does not recover table rows and colu
 | `backend/data/cache/vision/` | Cached vision responses, keyed by image | No |
 | `backend/data/cache/ocr/` | Cached OCR text, keyed by image | No |
 | `backend/data/cache/embeddings/` | Cached embeddings | No |
-| `data/corpus/files/` | Corpus documents | No |
-| `data/corpus/manifest.csv` | Corpus manifest | Yes |
+| `backend/data/answer_cache/` | Cached answers to earlier questions | No |
+| `data/amu_corpus/files/` | AMU corpus documents (indexed); the document viewer reads originals from here (`CORPUS_FILES_DIR`) | No |
+| `data/amu_corpus/manifest.csv`, `README.md` | AMU corpus manifest and description | Yes |
+| `data/corpus/files/` | Original general corpus documents (not indexed) | No |
+| `data/corpus/manifest.csv` | Original corpus manifest | Yes |
 
 To start from an empty index, stop the backend and delete the store:
 

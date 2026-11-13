@@ -51,7 +51,7 @@ flowchart TD
 
 ### Stage descriptions
 
-**Type routing (INGEST-01).** Incoming files are classified by extension and verified against their magic bytes, since a collected corpus is likely to contain mislabelled files. Content-Type is deliberately not consulted: browsers derive it from the extension, so it is wrong in exactly the case the check exists to catch. Unsupported or unreadable files are skipped with a recorded per-file error and the remainder of the batch continues: a single malformed document must not abort ingestion of forty-nine valid ones. A file over the 50 MB limit is reported as too large rather than passed on as empty bytes, so the uploader is not told a document is corrupt when it is merely big.
+**Type routing (INGEST-01).** Incoming files are classified by extension and verified against their magic bytes, since a collected corpus is likely to contain mislabelled files. Content-Type is deliberately not consulted: browsers derive it from the extension, so it is wrong in exactly the case the check exists to catch. Unsupported, unreadable or oversized files are skipped with a recorded per-file error and the rest of the batch continues (D-19).
 
 **Text-layer extraction.** PDFs are processed page by page, preserving page numbers, which every corpus citation depends on. A DOCX file becomes one text piece in document order: each heading is written as a markdown heading, paragraphs sit under it, and each table is one markdown table block, so the chunker can cut at headings and keep tables whole. Table-cell text is not present in the document's paragraph collection and must be walked separately. Embedded DOCX images are extracted as well and treated like standalone images (D-18).
 
@@ -63,11 +63,9 @@ Two limits bound this stage. Each request is capped at 60 seconds with no SDK-in
 
 **Vision page selection and budget.** Which pages reach the model is decided for the whole batch before any model call, from local measurements only. Every PDF page is scored: a detected table of at least 4 by 3 cells, 300 or more vector drawings (a probable chart), or an image covering half the page each count as a strong signal, and a page needs at least one. Standalone images and embedded DOCX images are always candidates and outrank page guesses. The best candidates are kept within `MAX_VISION_PAGES` (80 for the batch), with at most 6 per document so that one long report cannot take the whole budget. A document the corpus manifest marks chart-dense that has no page scoring normally still gets its single best page if that page shows a weaker signal. A page that is not selected is not sent to OCR in its place: it simply keeps its text layer. When a plan exceeds the cap, the corpus ingestion script stops with an error so the thresholds can be tightened, while the upload endpoint keeps the best pages and reports the rest as dropped.
 
-**OCR (D-17, D-27).** OCR produces the passage in two cases: the page is scanned, or vision extraction failed, timed out, or returned nothing usable. One engine does this work: Tesseract, run locally at roughly a second per page. It returns plain text in reading order and does not recover table structure, so a table on a scanned page reaches the index as flattened text rather than as rows and columns. That is accepted: figures and tables on digital pages go to the vision model, and OCR is left with the scanned pages and the occasional vision failure. A page is lost only when the Tesseract binary cannot be run, which is reported as a per-file error naming the configured path.
+**OCR (D-17, D-27).** OCR produces the passage in two cases: the page is scanned, or vision extraction failed, timed out, or returned nothing usable. One engine does this work: Tesseract, run locally at roughly a second per page. It returns plain text in reading order, so a table on a scanned page reaches the index as flattened text (D-27). A page is lost only when the Tesseract binary cannot be run, which is reported as a per-file error naming the configured path. OCR output is cached on disk, keyed by the image (D-49).
 
-OCR output is cached on disk, keyed by the image, so a stopped or repeated ingestion run does not recognise the same page twice. In the current corpus OCR accounts for a small share of passages: the scanned PDFs and the handful of pages where the vision reply was unusable.
-
-**Structure-aware chunking (INGEST-03).** Passages target 500 tokens and are bounded at 200 and 800 (`CHUNK_TARGET_TOKENS`, `CHUNK_MIN_TOKENS`, `CHUNK_MAX_TOKENS`), measured with a tiktoken `cl100k_base` length function. Splits fall on structural boundaries (headings, paragraph breaks, table blocks) in preference to fixed offsets. A run of two or more consecutive markdown table rows is detected as a table and emitted whole as a `chunk_type="table"` passage even when it exceeds the maximum: an oversized intact table is more useful than two fragments of one. The nearest preceding markdown heading is carried into each passage's `location` field, which materially improves retrieval on structured documents.
+**Structure-aware chunking (INGEST-03).** Passages target 500 tokens and are bounded at 200 and 800 (`CHUNK_TARGET_TOKENS`, `CHUNK_MIN_TOKENS`, `CHUNK_MAX_TOKENS`), measured with a tiktoken `cl100k_base` length function. Splits fall on structural boundaries (headings, paragraph breaks, table blocks) in preference to fixed offsets. A run of two or more consecutive markdown table rows is detected as a table and emitted whole as a `chunk_type="table"` passage even when it exceeds the maximum (D-12). The nearest preceding markdown heading is carried into each passage's `location` field, which materially improves retrieval on structured documents.
 
 **Dual indexing (INGEST-04).** Passage identifiers are deterministic: a hash of the scope, document, extraction method, chunk type, page, location, position, and text. Re-ingesting an unchanged document therefore rewrites the same passages, and before a re-ingested document is indexed its previous passages are deleted, so an edited file does not leave its old version beside the new one. Passages are embedded in batches, and each batch is written to the vector store as soon as it succeeds, so a failure partway through a long document does not discard the passages already embedded. Embedding requests are paced, because the embedding API issues one request per text rather than a true batch call, which would otherwise breach the free-tier ceiling. The BM25 keyword index is then rebuilt once from the vector store. Deriving it from the store rather than writing both in parallel is what makes the two indexes share one identifier per passage by construction: the keyword index cannot drift from the store it is built from. One passage, two indexes, one identifier.
 
@@ -128,9 +126,9 @@ flowchart TD
 
 **Greeting short-circuit (QUERY-01).** Short conversational inputs are answered directly without retrieval. The classifier is deliberately biased towards passing input through: incorrectly short-circuiting a genuine question is a far worse failure than unnecessarily retrieving for a greeting.
 
-**Conversational resolution (QUERY-15).** A follow-up question is rewritten into a self-contained form against the last 2-3 turns before any downstream stage sees it. "Why did it decline?" becomes "Why did Acme's Q3 revenue decline?". This stage is placed early by necessity, because retrieval, expansion, decomposition, and caching are all incapable of handling an unresolved pronoun. Questions that are already self-contained pass through unmodified.
+**Conversational resolution (QUERY-15).** A follow-up question is rewritten into a self-contained form against the last 2-3 turns before any downstream stage sees it. "Why did it decline?" becomes "Why did Acme's Q3 revenue decline?". It runs first because every later stage needs a self-contained question (D-24).
 
-**Semantic cache (QUERY-02).** The resolved question is embedded and matched against previously answered questions by vector similarity, so a paraphrase of an earlier question returns its stored answer. The similarity threshold is set conservatively: because a cache hit bypasses the entire pipeline, an over-permissive threshold returns a confident answer to a question that was never actually asked, with no downstream stage able to catch it. Cache entries are keyed by document scope as well as question, and record which documents their answer cited. A hit is still recorded as a turn in the conversation history. The scope is chosen just before the lookup: a session that has uploaded documents is answered from those documents alone, and every other question from the corpus.
+**Semantic cache (QUERY-02).** The resolved question is embedded and matched against previously answered questions by vector similarity, so a paraphrase of an earlier question returns its stored answer. The threshold is conservative, and entries are keyed by document scope as well as question and record which documents their answer cited (D-21). A hit is still recorded as a turn in the conversation history. The scope is chosen just before the lookup: a session that has uploaded documents is answered from those documents alone, and every other question from the corpus.
 
 **Decomposition (QUERY-12).** Compound questions are split into 2-4 sub-questions. Each sub-question then runs expansion, retrieval, fusion, sufficiency assessment, web fallback, and reranking independently, and the sub-questions run in parallel. Detection is biased against decomposing, since an unnecessary decomposition multiplies retrieval cost and can produce a worse answer than a single well-targeted pass: a cheap pattern check must pass before the model is asked to split anything.
 
@@ -156,7 +154,7 @@ flowchart TD
 
 ## 3.3 Document Deletion
 
-Deletion (USERDOC-02) must reach three locations. The keyword index is the one most easily overlooked. The extraction and embedding caches are keyed by content hash rather than by document, are never consulted for retrieval, and so cannot surface a deleted document; they are left in place.
+Deletion (USERDOC-02) reaches three locations; the content-keyed caches are left alone (D-23).
 
 ```mermaid
 flowchart LR
@@ -166,7 +164,7 @@ flowchart LR
     LOOK --> CA["Answer cache:<br/>invalidate entries<br/>citing this document"]
 ```
 
-The BM25 implementation maintains its own in-memory copy of passage text and provides no delete operation. A document removed from the vector store therefore remains fully searchable through the sparse retrieval path, and can still be retrieved, reranked, and quoted into a generated answer, until the keyword index is rebuilt. At this corpus size a complete rebuild is effectively instantaneous, so no incremental approach is warranted.
+The keyword index is rebuilt rather than edited because `rank_bm25` has no delete operation (D-22).
 
 ---
 
@@ -229,8 +227,9 @@ backend/
   scripts/               Corpus ingestion script, naive-baseline index build
   tests/
 frontend/                Next.js application
-scripts/                 End-to-end run, corpus validation, model comparison scripts
-data/corpus/             Document corpus and manifest
+scripts/                 Corpus fetching and validation, model comparison scripts
+data/amu_corpus/         AMU corpus (indexed for the demo): manifest, README, documents
+data/corpus/             Original general corpus and manifest (research evaluation)
 data/eval/               Reference question set
 eval/                    RAGAS evaluation harness and run comparison
 ```
@@ -241,10 +240,68 @@ The `shared/` package holds everything both pipelines depend on. The division be
 
 ## 3.6 Cross-Cutting Concerns
 
-**API key rotation.** Free-tier rate limits are the binding operational constraint. A rotation utility round-robins across a pool of keys per provider, and every outbound API call passes through it. It is built in the first week, since retrofitting it after the pipeline exists would require modifying every call site.
+**API key rotation (D-08).** Every outbound API call passes through a utility that round-robins across a pool of keys per provider and retries a rate-limited request on the next key.
 
-**Caching.** Four caches address distinct problems: an embedding cache keyed by content hash, avoiding thousands of redundant calls when the evaluation suite re-runs the same questions across ablation settings; a vision extraction cache, so that re-ingestion during development does not re-pay the heaviest API cost of ingestion; an OCR cache, so that a scanned page is recognised once; and the semantic answer cache, which is a user-facing feature rather than an optimisation. The answer cache is explicitly bypassed during evaluation runs, since a cache hit would return a previous configuration's answer and silently invalidate the comparison.
+**Caching.** Four caches: embeddings by content hash (D-29), vision responses by image, OCR results by image (D-49), and the semantic answer cache (D-21), which is a user-facing feature rather than an optimisation and is bypassed during evaluation (5.2).
 
-**Observability.** Pipeline progress and resource consumption are surfaced through a single mechanism. Each stage emits a structured event through an injected emitter, which the streaming endpoint forwards to the client in Server-Sent Events format over a POST request. The pipeline itself remains unaware of the transport, and a no-op emitter is substituted for non-streaming calls such as the evaluation harness. The same event stream carries token usage, recorded inside the provider-client wrapper that also performs credential rotation; output tokens include the model's thinking tokens, which are billed at the output rate, and each web search is reported as a usage event carrying its search depth. Binding both concerns to one wrapper means a call bypassing it bypasses both, which is straightforward to detect in review. Recording usage at individual call sites would instead miss some calls and produce silently incorrect totals. Per-stage timing is captured by the same mechanism at no additional cost, and is reported alongside quality metrics in the evaluation. Separately, the backend logs one line per HTTP request and one summary line per answered query, each tagged with a request identifier that is also returned in the `X-Request-ID` header and printed by the frontend's own request log. The full protocol is in [observability.md](observability.md).
+**Observability.** Stage progress, per-stage timing and token usage travel through one emitter (3.7, D-31, D-32). Separately, the backend logs one line per HTTP request and one per answered query, tagged with a request identifier shared with the frontend (D-52).
 
-**Latency.** Implemented naively, the query pipeline is a sequence of eight model calls. Four measures keep it usable: deterministic checks gate every model call so that clean input skips avoidable ones; the two post-generation checks share a single call while remaining separately reported; the fast model handles every task except final generation; and pipeline-stage progress is streamed to the interface so that waiting time is legible rather than blank.
+**Latency.** See D-30.
+
+---
+
+## 3.7 Query Stream Protocol
+
+The contract between the query pipeline and the frontend (D-31, D-32; FRONTEND-03, FRONTEND-04).
+
+### Principles
+
+1. **One mechanism.** Stage progress, per-call token usage and timing all travel as events through an injected emitter. The pipeline never knows whether it is being streamed.
+2. **Only progress streams, never the answer.** The answer text appears exactly once, in the terminal `result` event, after every check has run.
+3. **Usage is recorded where calls are made.** `UsageTracker.record`, inside the Gemini client wrapper, forwards each call to the emitter bound to the current request. Output tokens include thinking tokens, and each web search is reported with its depth (D-51).
+4. **A disconnected client stops the pipeline**, so no API quota is spent on an answer nobody will read.
+
+### Emitters
+
+| Emitter | Used by | Behaviour |
+|---|---|---|
+| `NullEmitter` | `POST /api/query`, the evaluation harness | Forwards nothing, but still records stage events and usage so the non-streaming response can report `stages` and `usage` |
+| `QueueEmitter` | `POST /api/query/stream` | As `NullEmitter`, and also puts each event on an `asyncio.Queue` that the response generator drains. Safe to call from worker threads, where usage is recorded |
+
+A context manager around each stage emits `started`, then `completed` or `failed` with the duration, so the events stay symmetric when a stage raises.
+
+### Wire format
+
+`POST /api/query/stream` takes the same JSON body as `POST /api/query` and responds with `Content-Type: text/event-stream`, `Cache-Control: no-cache` and `X-Accel-Buffering: no`, so reverse proxies do not buffer the stream. Each event is an `event: <name>` line, a `data: <one line of JSON>` line, and a blank line. The frontend reads it with a streaming `fetch`, since `EventSource` cannot POST.
+
+| `event:` | When | `data` fields |
+|---|---|---|
+| `stage` | A stage starts, completes, or fails | `stage`, `status` (`started` / `completed` / `failed`), `duration_ms` (absent on `started`), `sub_question` (zero-based; only on per-sub-question stages of a decomposed query) |
+| `usage` | A model call is recorded | `stage` (model-call name, e.g. `query_generation`), `model`, `prompt_tokens`, `output_tokens`, `total_tokens`. A web search is reported with `stage` `web_search`, `model` `tavily-<search depth>` and zero tokens, since Tavily bills per request by depth |
+| `result` | Terminal, success | The full `QueryResponse`, the same body as `POST /api/query`; its `usage` field carries the total and the per-stage breakdown |
+| `error` | Terminal, failure | `code` (`internal_error`), `message` (generic, never a stack trace) |
+
+Exactly one terminal event is sent, then the stream closes.
+
+### Stage names and order
+
+`guardrail`, `greeting`, `guardrail_llm`, `greeting_llm`, `history`, `cache`, `decomposition`, `expansion`, `retrieval`, `fusion`, `sufficiency`, `web_search` (only when the corpus was judged insufficient), `rerank`, `generation`, `citations`, `verification`, `output_guardrail`.
+
+Each stage emits `started` then `completed` (or `failed`); a `usage` event arrives in between for every model call the stage made. The model-calling stages are `guardrail_llm`, `history` when a rewrite is needed, `expansion`, `sufficiency` in the grey zone, `web_search` when it rewrites its query, `generation` and `verification`.
+
+- **Decomposed query:** identical up to `decomposition`. Then `expansion` through `rerank` run once per sub-question, concurrently, each event tagged with `sub_question`; events of different sub-questions interleave, but within one sub-question the order holds. The answer stages then run once for the whole question, without a tag. `result.decomposed` is `true` and `result.sub_questions` lists the sub-questions.
+- **Early exits:** rejected input stops after `guardrail` / `guardrail_llm`, a greeting after `greeting` / `greeting_llm`, and a cache hit after `cache`, each followed directly by `result`.
+
+### Cancellation and failure
+
+- **Client disconnect:** the pipeline task is cancelled and awaited under a shield so cancellation completes cleanly. No task outlives the request.
+- **Pipeline exception:** logged with its stack trace on the server, then one `error` event is sent and the stream closes.
+- **Validation errors** (bad session id, missing question) get an ordinary JSON error response before the stream opens.
+
+### Error body (all endpoints)
+
+```json
+{"error": {"code": "bad_request", "message": "human-readable text"}}
+```
+
+`code` is one of `bad_request`, `not_found`, `conflict`, `payload_too_large`, `validation_error`, `internal_error`. Validation errors add `error.fields`, a list of `{field, message}`. Responses never contain stack traces.

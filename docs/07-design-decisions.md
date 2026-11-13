@@ -32,15 +32,9 @@ A record of the significant technical decisions taken during design, with the re
 
 ## 7.2 Data Model
 
-**D-09, D-10. Passage schema.** Core fields covering identity, content, and provenance, plus two fields serving purposes beyond ordinary operation.
+**D-09, D-10. Passage schema with `extraction_method` and `corpus_scope`.** The fields and why these two exist are described in 3.4: `extraction_method` is what makes RQ2's comparison possible, and `corpus_scope` keeps session uploads out of the corpus the ablations are measured against.
 
-`extraction_method` records whether a passage was produced by vision extraction, OCR, or direct text extraction. RQ2 compares the first two, and this field is what makes the comparison possible. It must be recorded accurately from the first ingestion run, including on fallback paths. A passage produced by OCR fallback but labelled as vision-extracted would silently corrupt the headline result of the study.
-
-`corpus_scope` separates the persistent corpus from ad-hoc session uploads. Each session is held in its own Chroma directory with its own keyword index, so a session is discarded by removing a directory and cannot contaminate the corpus the ablations are measured against.
-
-**D-11. Citations modelled as a discriminated union.** Corpus-sourced citations carry document and page; web-sourced citations carry a URL and title.
-
-*Reasoning:* the two have genuinely different identity, and both the groundedness filter and the interface branch on the distinction. Representing it structurally rather than as nullable fields on a single type makes the branch explicit and checkable.
+**D-11. Citations modelled as a discriminated union** of corpus citations (document, page) and web citations (URL, title), so the branch on citation type is explicit and type-checked rather than a null check (3.4).
 
 **D-12. Structure-aware chunking targeting 500 tokens, bounded at 200 and 800.** Segmentation at headings, paragraph breaks, and table blocks in preference to fixed offsets.
 
@@ -56,7 +50,11 @@ A record of the significant technical decisions taken during design, with the re
 
 **D-15, D-16. Corpus composition.** Mixed general domain, with a minimum of eight documents containing genuine tables, charts, or figures, enforced by an automated validator.
 
-*Reasoning:* the domain choice trades question depth for collection speed and licence clarity, accepted knowingly. The chart-density floor is a methodological requirement rather than a preference: RQ2 measures a difference on visual content, and a corpus containing little visual content cannot produce a measurable difference regardless of how the extraction methods perform. Enforced automatically because a shortfall discovered during the evaluation week cannot be remedied then.
+*Reasoning:* see 5.3. The floor is enforced automatically because a shortfall discovered during the evaluation week cannot be remedied then.
+
+**D-53. The demonstration runs over a single-organisation corpus: Aligarh Muslim University.** 146 official AMU documents replace the general corpus in the index. The general corpus and its evaluation runs are kept for the research results.
+
+*Reasoning:* RAG is typically deployed over one organisation's own policies, rules and forms, and an audience at AMU can check the answers against documents they know. A real, specific corpus also tests retrieval harder than the general one: long reference texts (the 478-page Academic Ordinances), many scanned pages, and documents that exist in two editions (2025-26 and 2026-27 admission supplements) with conflicting figures.
 
 ---
 
@@ -96,7 +94,7 @@ A record of the significant technical decisions taken during design, with the re
 
 *Revised after measurement.* That engine was removed and Tesseract is now the only one. On this project's CPU-only hardware structure recognition cost roughly 75 seconds per page, and the cost proved to be model-bound rather than resolution-bound: rendering pages at 100, 150, and 200 DPI produced 96, 75, and 81 seconds respectively, so it could not be tuned away by sending smaller images. Its plain recognition mode took roughly 3 seconds per page on the first machine and 2.5 to 6 minutes per page on the second, slower one, where ingesting 49 documents took about 90 minutes, an hour of it OCR on 18 pages. Tesseract measured 1.6 seconds for two scanned corpus pages on that slower machine. The change also removes roughly seventy Python packages, a large CPU wheel, and close to 2 GB of downloaded model weights from the setup.
 
-*What is given up.* Tesseract returns text in reading order and does not recover table structure. For ordinary ingestion this costs little: vision handles figures and tables, so OCR runs only on scanned pages (D-17) and on vision failures. For RQ2 the OCR baseline is now structure-blind, so part of any measured difference reflects structured versus flattened output rather than vision-language understanding alone. This is recorded as a threat to validity in the research methodology rather than hidden.
+*What is given up.* Tesseract does not recover table structure. For ordinary ingestion this costs little, since vision handles tables and charts on digital pages and OCR runs only on scanned pages (D-17) and vision failures. For RQ2 the baseline is now structure-blind, which narrows the claim (5.5).
 
 **D-28. Fast model for vision extraction, subject to empirical verification.** Both available models are compared against a sample of real corpus tables before the full corpus is processed; the selection is then held fixed.
 
@@ -110,7 +108,7 @@ A record of the significant technical decisions taken during design, with the re
 
 *Reasoning:* three consequences follow, each addressing a distinct correctness failure. Session isolation prevents an answer derived from one user's uploads being served to another. Recording cited documents allows cache invalidation when a document is deleted, without which the system would continue serving an answer citing a document that no longer exists. Keying on the resolved rather than the literal question prevents a follow-up such as "what about 2024?" from colliding across unrelated conversations.
 
-Because a cache hit bypasses the entire pipeline, no downstream stage can catch an incorrect hit. The similarity threshold is therefore set conservatively. Only verified, cited answers drawn from the corpus alone are written: an answer citing web sources would go stale with nothing to invalidate it, and an answer from a session's own uploads is not cached at all.
+Because a cache hit bypasses the entire pipeline, no downstream stage can catch an incorrect hit, so the similarity threshold is conservative. What is written to the cache is described under Write-back in 3.2.
 
 **D-22. The keyword index is rebuilt after any corpus change.**
 
@@ -128,7 +126,7 @@ Because a cache hit bypasses the entire pipeline, no downstream stage can catch 
 
 *Reasoning:* a 22-million-parameter cross-encoder executes in tens of milliseconds on CPU. A hosted alternative would add a network round trip to every query, a third credential pool, and a third rate limit, in exchange for quality the local model broadly matches at this corpus size. A larger cross-encoder remains available as a drop-in replacement should reranking prove to be the accuracy bottleneck during evaluation.
 
-**D-50. Sufficiency is gated on dense similarity, with a model verdict in the uncertain band.** At a best cosine similarity of 0.90 or above the passages pass, below 0.78 they fail, and in between a model reads the top five passages in full and decides. Session uploads are never failed on the score alone.
+**D-50. Sufficiency is gated on dense similarity, with a model verdict in the uncertain band** (pass at 0.90, fail below 0.78, model verdict in between, never failed on score alone for session uploads; see 3.2).
 
 *Reasoning:* fused scores carry no absolute relevance and BM25 scores are unbounded, so cosine similarity is the only usable cheap signal. The thresholds were calibrated on 24 corpus questions. The lower one was first 0.82 and was moved to 0.78 in Week 6 after answerable questions scored 0.819 (a DOCX table) and 0.801 (a broad question about one uploaded document) and were sent to web search without the passages being read; questions the corpus clearly cannot answer score 0.75 to 0.76. The verdict originally saw only the first 700 characters of each passage and missed answers that sat past that point, so it now reads up to 4000. A false "insufficient" is not harmless: the web results it brings in can be about unrelated meanings of the question, which is why generation is also told not to add them when the documents already answer (QUERY-09).
 
@@ -144,9 +142,7 @@ A related constraint: query and passage vectors must originate from the same mod
 
 **D-30. Latency budget.** Deterministic checks gate every model call; the two post-generation verification stages share one call while remaining separately reported; the fast model handles every task except final generation; pipeline-stage progress is streamed to the interface.
 
-*Reasoning:* implemented naively the query pipeline is eight sequential model calls, which at typical latencies leaves the user waiting an unacceptable period before any output. These four measures reduce the common path substantially while preserving every requirement's independent verifiability.
-
-Vision extraction is an ingestion-time cost and does not affect query latency, with one exception. Session uploads perform ingestion synchronously in response to a user action. They go through the same vision selection as the corpus (D-47), with one difference: an upload whose plan exceeds the vision cap keeps its best pages and reports the rest as dropped instead of failing.
+*Reasoning:* implemented naively the query pipeline is eight sequential model calls, which at typical latencies leaves the user waiting an unacceptable period before any output. These four measures reduce the common path substantially while preserving every requirement's independent verifiability. Vision extraction is an ingestion-time cost; only session uploads ingest synchronously in response to a user action (D-47).
 
 ---
 
@@ -156,19 +152,13 @@ Vision extraction is an ingestion-time cost and does not affect query latency, w
 
 *Reasoning:* nothing flows from client to server during query processing, so a bidirectional transport such as WebSockets would add connection lifecycle management for no benefit. Polling would be both laggy and wasteful. The browser's native event-source API issues only GET requests, whereas the query carries a JSON body. The event format is therefore retained while the response is read through a streaming fetch, avoiding the job registry and connection race that a separate GET stream would require.
 
-The pipeline remains unaware of the transport: stages receive an emitter interface, and a no-op implementation is substituted for non-streaming calls. The non-streaming endpoint is retained alongside the streaming one, since the evaluation harness and test suite want a single response rather than a stream. A context manager wrapping each stage keeps start and completion events symmetric even when a stage raises, and captures per-stage timing as a side effect. That timing data is subsequently reported in the evaluation.
-
-Two failure modes are guarded explicitly: intermediate proxies buffering the entire response, which makes streaming appear not to work at all; and a disconnected client leaving the pipeline running and consuming API quota.
+The non-streaming endpoint is kept alongside the streaming one, since the evaluation harness and test suite want a single response rather than a stream. Two failure modes are guarded explicitly: proxies buffering the whole response, and a disconnected client leaving the pipeline running and consuming quota. The mechanics are in 3.7.
 
 **D-32. Token usage is recorded within the provider-client wrapper rather than at call sites.**
 
 *Reasoning:* a single wrapper handles credential rotation, usage recording, and usage-event emission together. Recording usage at each call site would guarantee that some calls are eventually missed, producing totals that are wrong without being visibly wrong. Binding all three concerns to one component means a call that bypasses it bypasses all three, a condition that is straightforward to detect during review.
 
-Usage figures are read from the provider's reported metadata rather than estimated. Image inputs consume prompt tokens at a fixed rate per tile, which is why vision extraction dominates ingestion cost. Locally-executed components record zero; the web search service is counted by request rather than by token.
-
-Token counts are the reported measure and monetary cost is derived from rates held in configuration, since published rates change. For a project operating within free tiers, proportion of quota consumed is frequently the more informative figure.
-
-This infrastructure is required independently of the interface feature it supports: the evaluation reports per-stage cost as part of its efficiency analysis, and free-tier management depends on it operationally.
+Usage figures are read from the provider's reported metadata rather than estimated. Image inputs consume prompt tokens at a fixed rate per tile, which is why vision extraction dominates ingestion cost. Locally-executed components record zero. Token counts are the reported measure; monetary cost is derived from published rates (D-51). The evaluation's efficiency analysis depends on the same figures.
 
 **D-52. Every HTTP request and every answered query is logged with a shared request identifier.** The backend logs method, path, status, and duration once the response body has been sent, plus one summary line per answered query. The identifier is returned in the `X-Request-ID` header, and the frontend prints the same identifier in its own request log.
 
@@ -180,13 +170,14 @@ This infrastructure is required independently of the interface feature it suppor
 
 Recorded for completeness, as each represents a design position that was reconsidered and changed.
 
-| Original position | Revised to | Reason |
-|---|---|---|
-| Local GPU-based inference throughout | API-based inference (D-01) | No suitable hardware available. This reversal shaped the entire stack |
-| Command-line interface only | Full web application (FRONTEND-01 to FRONTEND-05) | A demonstrable interface materially improves the deliverable |
-| Deployment as a mandatory requirement | Future scope (DEPLOY-01, DEPLOY-02) | Scope growth elsewhere made an eight-week deployment commitment unrealistic; the core deliverable runs locally |
-| Hosted reranking API | Local cross-encoder (D-25) | Better latency, no rate limit, comparable quality at this scale |
-| A structure-aware OCR engine as primary and as the RQ2 baseline, with Tesseract as fallback | Tesseract as the only OCR engine (D-27) | The structure-aware engine took from seconds to minutes per page on CPU; Tesseract takes under one second. RQ2's OCR baseline is now structure-blind, recorded as a limitation |
-| Scanned pages sent to vision, overflow past the page budget sent to OCR | Scanned pages straight to OCR (D-17); vision pages planned per batch (D-47) | Spends the vision budget on tables and charts, and makes the spend known before the run |
-| Sufficiency failed on score alone below 0.82 | Model verdict from 0.78, and always for session uploads (D-50) | Answerable questions were being sent to web search unread |
-| Fixed-size chunking | Structure-aware chunking (D-12) | Fixed offsets divide sentences and tables, degrading retrieval and quoted context |
+| Original position | Revised to |
+|---|---|
+| Local GPU-based inference throughout | API-based inference (D-01); no suitable hardware |
+| Command-line interface only | Full web application (FRONTEND-01 to FRONTEND-05); a demonstrable interface improves the deliverable |
+| Deployment as a mandatory requirement | Future scope (DEPLOY-01, DEPLOY-02); unrealistic in eight weeks given scope growth elsewhere |
+| Hosted reranking API | Local cross-encoder (D-25) |
+| A structure-aware OCR engine as primary and RQ2 baseline | Tesseract as the only OCR engine (D-27) |
+| Scanned pages sent to vision, overflow sent to OCR | Scanned pages straight to OCR (D-17); vision pages planned per batch (D-47) |
+| Sufficiency failed on score alone below 0.82 | Model verdict from 0.78, and always for session uploads (D-50) |
+| Fixed-size chunking | Structure-aware chunking (D-12) |
+| General-domain corpus in the index | AMU corpus for the demonstration (D-53) |

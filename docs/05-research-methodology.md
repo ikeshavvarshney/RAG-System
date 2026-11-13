@@ -99,6 +99,8 @@ The corpus comprises 20-50 documents spanning PDF, DOCX, and image formats, draw
 
 **Provenance.** Every document is recorded in a manifest with its source, licence, type, and a flag for whether it contains tabular or graphical content. Reported results are conditioned on a specific corpus, and the manifest is what makes that corpus describable in the paper.
 
+**Demonstration corpus.** The deployed system answers over a separate, single-organisation corpus: 146 official documents of Aligarh Muslim University (`data/amu_corpus/`), chosen because organisational policy and rules are the setting RAG assistants are typically deployed in. The ablation results in this chapter were measured on the general corpus described above, not on the AMU corpus, and should not be read as results for it.
+
 **Validation.** An automated validator enforces document count, format coverage, the chart-density floor, manifest completeness, and manifest-to-filesystem consistency. It runs as a blocking gate rather than as an advisory check.
 
 ---
@@ -150,7 +152,7 @@ The query pipeline is held identical across both conditions. Only the index chan
 
 **On disabling the fallback.** The production system falls back to OCR when vision extraction fails, which is correct behaviour for a deployed service. Retaining that fallback in the experimental index would, however, place OCR-derived passages inside the vision condition, making the comparison one of vision with OCR fallback against OCR alone rather than vision against OCR. The confound worsens as OCR quality improves, since a more capable fallback makes the two conditions more alike and shrinks the measured difference for reasons unrelated to the research question. The fallback is therefore disabled for index construction only, under an explicit flag in the evaluation harness, and the vision failure rate is reported separately.
 
-**On the OCR baseline model.** The OCR condition uses Tesseract, a conventional recognition engine, not a vision-language model. Running the OCR arm through a vision-language document model would make the baseline itself vision-based, reducing the experiment to a comparison between two vision models while appearing to function normally. The engine is named in the summary of every ingestion run.
+**On the OCR baseline.** The OCR condition uses Tesseract, a conventional recognition engine, not a vision-language model: running the OCR arm through a vision-language document model would reduce the experiment to a comparison between two vision models while appearing to function normally. The engine is named in the summary of every ingestion run. Tesseract is a reading-order engine and does not recover table rows and columns; a structure-aware OCR engine was the planned baseline and was dropped because it took roughly 75 seconds per page on the available CPU (D-27). The consequence is a larger expected effect and a narrower claim: the result supports "vision extraction outperforms reading-order OCR on table and chart questions", and does not separate how much of that gain a structure-aware OCR engine would also deliver.
 
 ### Measurements
 
@@ -164,14 +166,6 @@ Supporting measurements:
 - **Extraction volume.** Passage and character counts under each method.
 - **Extraction cost.** Token consumption and wall-clock time to construct each index. Vision extraction is substantially more expensive than OCR, so the finding is incomplete without it: the practically useful result is not whether vision extraction is better, but what quality improvement its additional cost purchases. A configuration that improves context recall by a marginal amount at several times the cost supports a different recommendation than one that improves it substantially at the same price.
 - **Qualitative comparison.** The same table as rendered by each method, side by side. A single such figure conveys the nature of the difference more effectively than the aggregate metrics.
-
-### Methodological Note on the Baseline
-
-The OCR condition uses Tesseract, a reading-order engine: it returns the words on a page in the order they are read and does not recover table rows and columns.
-
-This choice materially affects what the experiment measures. A structure-aware OCR engine, one that recovers table rows and columns, was the planned baseline and was dropped on cost grounds: it took roughly 75 seconds per page on the project's CPU-only hardware. With a reading-order baseline, part of any observed difference is attributable to structured versus unstructured output rather than to vision-language understanding specifically.
-
-The consequence is a larger expected effect size and a narrower claim. The result supports the statement that vision extraction outperforms conventional reading-order OCR on table and chart questions. It does not separate how much of that gain a structure-aware OCR engine would also have delivered. This is recorded as a threat to validity in section 5.6.
 
 ---
 
@@ -187,7 +181,7 @@ Each of the following bounds what the reported results support.
 
 **No corpus deletion, and a frozen corpus.** The corpus is fixed after initial indexing, so results describe a static collection. Behaviour under incremental corpus growth, including index drift and embedding staleness, is untested and is left to future work.
 
-**Reading-order OCR baseline.** RQ2's OCR condition uses Tesseract, which does not recover table structure. The measured difference between the two conditions therefore combines two effects: structured against flattened table output, and vision-language understanding against plain transcription. A structure-aware OCR baseline would isolate the second; it was dropped because it was too slow to run on the available hardware.
+**Reading-order OCR baseline.** RQ2's measured difference combines structured-versus-flattened output with vision-language understanding (5.5).
 
 **Single embedding model.** Retrieval quality throughout is conditioned on one embedding model, chosen under hardware constraints rather than for benchmark performance. A stronger embedding model would plausibly shift the baseline and could alter RQ1's optimum, since improving dense retrieval changes the value that sparse retrieval adds.
 
@@ -208,4 +202,4 @@ The following are preserved and reported so that the results can be independentl
 - Per-stage token consumption and timing for every run.
 - Exact model identifiers and all configuration parameters for each run.
 
-The corpus itself is version-controlled with the project, so both team members and any reviewer evaluate against identical data.
+The corpus manifest is version-controlled and the documents are re-fetchable from it (8.5), so both team members and any reviewer evaluate against identical data.

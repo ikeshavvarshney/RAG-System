@@ -16,7 +16,7 @@ A third, secondary issue motivates part of the design: users interact with a que
 
 Build a working end-to-end retrieval-augmented generation system that:
 
-- ingests a corpus of 20-50 documents spanning PDF, DOCX, and image formats;
+- ingests a corpus of documents spanning PDF, DOCX, and image formats (20-50 for the research evaluation; the demonstration runs over 146 official documents of Aligarh Muslim University);
 - extracts textual, tabular, and graphical content through a vision-language model with an OCR fallback path;
 - indexes each resulting passage for both dense and sparse retrieval;
 - answers natural-language questions with inline citations traceable to a specific document and page;
@@ -64,27 +64,20 @@ The following are deliberately deferred beyond the eight-week delivery. Each is 
 | Distributed or horizontally-scaled infrastructure | A 20-50 document corpus does not require it; warranted once corpus size grows by an order of magnitude |
 | Local GPU-based model inference | Constrained by currently available hardware; all large-model inference is API-based for now |
 | Fine-tuning or training of any model | The present contribution is system design and evaluation rather than model development; domain-adapted embedding or generation models are a subsequent research direction |
-| Public deployment: frontend to a hosting platform, backend to a reachable host | Treated as a stretch goal (DEPLOY-01, DEPLOY-02). Not required for project completion; attempted only if the core deliverables are finished with time remaining |
+| Public deployment: frontend to a hosting platform, backend to a reachable host | Stretch goal (DEPLOY-01, DEPLOY-02, see 2.7) |
 
 ## 1.4 Constraints
 
 **Hardware.** No dedicated GPU is available. All large-model inference, covering generation, vision extraction, and embeddings, is performed through hosted APIs. A few small components (a cross-encoder reranker, a sentence-embedding model that filters web results, and the Tesseract OCR engine) run locally on CPU, where doing so is faster and cheaper than an equivalent API call.
 
-**Cost.** The project operates entirely within free service tiers. This constrains request volume and shapes several design decisions, most visibly the multi-key rotation utility and the caching layers described in [04. Technology Stack](04-technology-stack.md).
+**Cost.** The project operates entirely within free service tiers. This constrains request volume and shapes several design decisions, most visibly the multi-key rotation utility and the caching layers (see 3.6).
 
 **Timeline.** Eight weeks, with one major build stage per week. The schedule and its risk points are set out in [06. Implementation Plan](06-implementation-plan.md).
 
-**Corpus.** 20-50 persistently indexed documents. A meaningful proportion must contain genuine tables and charts, as RQ2 cannot produce a measurable result otherwise. Ad-hoc user uploads are capped at 5 documents per session.
+**Corpus.** 20-50 persistently indexed documents for the research evaluation, with enough tables and charts for RQ2 (see 5.3). Ad-hoc user uploads are capped at 5 documents per session.
 
 **Team.** Two members, with the ingestion and query pipelines assigned to separate owners. This makes the passage schema a formal interface contract between the two halves of the system rather than an internal detail.
 
 ## 1.5 Expected Outcomes
 
-On completion the project will have produced:
-
-- A functioning multimodal RAG system, demonstrable end to end against a real document corpus.
-- A quantitative answer to RQ1, reporting how retrieval quality varies across the dense/sparse fusion spectrum on this corpus.
-- A quantitative answer to RQ2, reporting the measured difference between vision-based and OCR-only extraction on table- and chart-dependent questions.
-- A written paper presenting the architecture, methodology, and both results.
-
-Both research questions are posed as genuine questions. A result showing that hybrid retrieval does not outperform dense-only retrieval on this corpus, or that OCR-only extraction is competitive with vision extraction, would be a valid and reportable finding. The experimental design is fixed in advance in [05. Research Methodology](05-research-methodology.md) so that the outcome is determined by measurement rather than by expectation.
+Both research questions are posed as genuine questions. A result showing that hybrid retrieval does not outperform dense-only retrieval, or that OCR-only extraction is competitive with vision extraction, would be a valid and reportable finding. The experimental design is fixed in advance in [05. Research Methodology](05-research-methodology.md) so that the outcome is determined by measurement rather than by expectation.

@@ -1,6 +1,6 @@
 # 6. Implementation Plan
 
-Eight weeks, with one major build stage per week. Each stage produces an independently verifiable result, so that progress is measurable rather than assumed.
+Eight weeks, with one major build stage per week. Each stage produces an independently verifiable result, so that progress is measurable rather than assumed. The requirements delivered in each week are listed in 2.8.
 
 ---
 
@@ -42,7 +42,6 @@ The passage schema is written jointly rather than by one member because it is th
 
 **Objective:** a file uploaded in any supported format routes to the correct extraction path and produces passages end to end.
 
-**Requirements:** INGEST-01
 
 | Owner | Work |
 |---|---|
@@ -59,7 +58,6 @@ Chunking at this stage is a deliberate placeholder. Structure-aware chunking arr
 
 **Objective:** ingestion is complete; the corpus is fully indexed and searchable through both retrieval channels.
 
-**Requirements:** INGEST-02, INGEST-03, INGEST-04
 
 | Owner | Work |
 |---|---|
@@ -76,14 +74,13 @@ The full-corpus run at the end of this week is the first substantial workload ag
 
 **Objective:** a question is validated, resolved against conversation history, cache-checked, expanded, and searched through both retrieval channels.
 
-**Requirements:** QUERY-01, QUERY-02, QUERY-03, QUERY-04, QUERY-13, QUERY-15, USERDOC-01, USERDOC-02
 
 | Owner | Work |
 |---|---|
 | B | Input guardrails; greeting short-circuit; conversational resolution; semantic cache lookup; multi-query expansion; parallel dense and sparse retrieval; session upload with scoped retrieval; document listing and deletion |
 | A | Support for ingestion reuse in the upload and deletion paths; drafting of reference questions while the corpus is freshly in mind |
 
-**Verification:** greetings short-circuit without retrieval; follow-up questions resolve correctly against prior turns; cached answers are returned without cross-conversation collision; session uploads are retrievable only within their own scope; deleted documents disappear from both retrieval channels and from the answer cache. Extraction and embedding caches are keyed by content hash, not by document, and are not a retrieval path, so deletion does not touch them.
+**Verification:** greetings short-circuit without retrieval; follow-up questions resolve correctly against prior turns; cached answers are returned without cross-conversation collision; session uploads are retrievable only within their own scope; deleted documents disappear from both retrieval channels and from the answer cache.
 
 **Status:** complete. Session queries search only the session's own uploads when it has any, uploads are capped at 5 documents per session, and pipeline stage events carry durations and failure status. A 37-question draft reference set is in `data/eval/reference_set.json`; it needs a second read against the sources, and more questions drawn from the chart images, before Week 7.
 
@@ -95,7 +92,6 @@ Pipeline-stage instrumentation is added during this week even though nothing con
 
 **Objective:** retrieved candidates are fused, assessed, supplemented where necessary, and reranked into clean context.
 
-**Requirements:** QUERY-05, QUERY-06, QUERY-07, QUERY-08, QUERY-12
 
 | Owner | Work |
 |---|---|
@@ -106,7 +102,7 @@ Pipeline-stage instrumentation is added during this week even though nothing con
 
 The fusion weighting is implemented as a configuration parameter from its first commit, since RQ1 varies it. Implementing it as a constant would mean beginning Week 7 with a refactor that Week 7 has no capacity to absorb.
 
-**Status:** implemented, covered by tests, and verified live. Sufficiency gates on the best dense cosine similarity (pass at 0.90, fail below 0.78, a model verdict in between; thresholds calibrated on 24 real-corpus questions, with the lower one moved down from 0.82 in Week 6 after answerable questions scored 0.80-0.82, and never applied to session uploads, where the model verdict always decides). An insufficient result triggers a Tavily search whose results take reserved slots at the head of the rerank pool, and a failed search degrades to corpus-only. Compound questions pass a cheap regex gate before a model call splits them into 2-4 sub-questions, each retrieved, assessed, and reranked independently and in parallel; the result carries them as `sub_queries`, and synthesis is left to Week 6. Live runs against the real corpus confirmed the web fallback, the cross-encoder, and per-sub-question retrieval. The decomposition model call has since completed against the live API: a compound question was split into two self-contained sub-questions and a single-topic question was kept whole. A full end-to-end query ran every stage to completion, with both sub-questions judged insufficient and routed to the web fallback.
+**Status:** implemented, covered by tests, and verified live against the real corpus: the sufficiency gate (D-50), the web fallback, the cross-encoder, and decomposition into independently retrieved sub-questions.
 
 Output quality at this stage is expected to be rough. Refinement occurs in Week 6, and the Week 7 evaluation identifies what actually requires attention rather than what appears to.
 
@@ -116,7 +112,6 @@ Output quality at this stage is expected to be rough. Refinement occurs in Week 
 
 **Objective:** reranked context becomes a cited, verified answer, exposed through a stable API.
 
-**Requirements:** QUERY-09, QUERY-10, QUERY-11, QUERY-14, BACKEND-01
 
 | Owner | Work |
 |---|---|
@@ -127,9 +122,7 @@ Output quality at this stage is expected to be rough. Refinement occurs in Week 
 
 This scenario set doubles as the demonstration script for Week 8, so completing all of them cleanly has value beyond verification.
 
-**Status:** implemented, covered by tests, and verified live. Answers are generated with inline citations (one synthesized answer for decomposed questions), filtered structurally, checked for groundedness and safety in one model call, and passed through a deterministic output guardrail; cache write-back skips web-sourced answers. `POST /api/query` and `POST /api/query/stream` (SSE, see [observability.md](observability.md)) share one response schema and one error body. All ten scenarios, a separate chart question, and a streaming run passed against the re-ingested corpus on 2026-10-06 ([week6_e2e_report.md](week6_e2e_report.md)). The table scenario is answered from a DOCX table chunk, which no text chunk duplicates; the earlier run of 2026-10-03 had substituted a chart because that corpus held no table chunks. Gemini 503 "high demand" responses are now retried with backoff instead of failing the query. The frontend chat is connected through the stream: it shows live stage progress, the answer with numbered citations marked as document (with page) or web (with URL), the fact-check score, and per-stage token usage with estimated cost (FRONTEND-02 to FRONTEND-05).
-
-Open before Week 7: the corpus holds 49 of the 50 documents (560 chunks). The 18-page scanned `cia-central-intelligence-bulletin-1974.pdf` was not ingested at the time, because the OCR engine then in use took about three minutes per page on this CPU. OCR now runs on Tesseract alone (D-27), which reads a page in under a second, so that document no longer needs to be held back. The per-document ceiling of six vision pages left some table pages of the Nigeria and NHTSA reports as plain text, and three chart-dense PDFs (two CRS reports and the NIST one) had no page selected for vision. The generation model was `gemini-3.5-flash` at this point, because the key has no Pro access; it has since been moved to `gemini-3.5-flash-lite`.
+**Status:** implemented, covered by tests, and verified live. All ten scenarios, a separate chart question, and a streaming run passed against the corpus on 2026-10-06. The frontend chat is connected through the stream (3.7), covering FRONTEND-02 to FRONTEND-05.
 
 ---
 
@@ -137,7 +130,6 @@ Open before Week 7: the corpus holds 49 of the 50 documents (560 chunks). The 18
 
 **Objective:** system quality is measured, and both research questions are answered quantitatively.
 
-**Requirements:** EVAL-01, RESEARCH-01, RESEARCH-02
 
 | Owner | Work |
 |---|---|
@@ -157,7 +149,6 @@ The sequencing within the week is fixed: establish baseline, resolve defects, re
 
 **Objective:** the research paper is complete and the demonstration is prepared.
 
-**Requirements:** PAPER-01
 
 | Owner | Work |
 |---|---|
@@ -173,7 +164,6 @@ The methodology and results sections are drafted in Week 7 rather than deferred 
 
 ## 6.3 Parallel Track: Web Interface
 
-**Requirements:** FRONTEND-01, FRONTEND-02, FRONTEND-03, FRONTEND-04, FRONTEND-05
 
 The interface is not allocated a week of its own. It develops alongside Weeks 4 through 6, as backend endpoints become available:
 
@@ -184,7 +174,7 @@ The interface is not allocated a week of its own. It develops alongside Weeks 4 
 | Week 6 | Citation display distinguishing corpus and web sources; live pipeline-stage progress; token usage and cost display |
 | Week 8 buffer | Responsive layout, keyboard handling, accessibility, markdown rendering |
 
-FRONTEND-03 and FRONTEND-04 both depend on the backend emitting structured events during query processing. That instrumentation is added in Week 4 and exposed as a stream in Week 6, so the dependency is satisfied by sequencing rather than left to chance. The token-usage tracking underlying FRONTEND-04 is built in Week 1 alongside credential rotation, since both are properties of the same provider-client wrapper and neither can be retrofitted without modifying every call site.
+FRONTEND-03 and FRONTEND-04 depend on backend events: token tracking is built in Week 1 with key rotation (D-32), stage instrumentation in Week 4, and the stream in Week 6.
 
 ---
 
