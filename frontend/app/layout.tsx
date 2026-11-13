@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Multimodal RAG",
-  description: "Multimodal hybrid-retrieval RAG framework",
+  description: "Multimodal hybrid-retrieval RAG over Aligarh Muslim University's official documents",
 };
 
 export default function RootLayout({

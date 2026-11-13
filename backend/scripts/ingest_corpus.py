@@ -46,7 +46,7 @@ from app.core.gemini_client import is_transient_error  # noqa: E402
 from app.ingestion.vision_select import load_chart_dense, plan_vision  # noqa: E402
 from app.shared.session_store import PERSISTENT_SCOPE  # noqa: E402
 
-DEFAULT_CORPUS = BACKEND.parent / "data" / "corpus" / "files"
+DEFAULT_CORPUS = BACKEND.parent / "data" / "amu_corpus" / "files"
 DOCX_SHORT_CHUNK_TOKENS = 200
 
 

@@ -33,8 +33,8 @@ class Settings(BaseSettings):
     SESSION_STORE_ROOT: str = "./data/sessions"
     # Originals of uploaded corpus documents, for the document viewer. Session originals sit in the session directory.
     DOCUMENTS_PATH: str = "./data/documents"
-    # Where scripts/fetch_corpus.sh puts the corpus; the viewer reads originals from here when none was uploaded.
-    CORPUS_FILES_DIR: str = str(_REPO_ROOT / "data" / "corpus" / "files")
+    # The ingested corpus (AMU documents); the viewer reads originals from here when none was uploaded.
+    CORPUS_FILES_DIR: str = str(_REPO_ROOT / "data" / "amu_corpus" / "files")
     SESSION_TTL_HOURS: float = 24.0
     SESSION_MAX_DOCUMENTS: int = 5
 

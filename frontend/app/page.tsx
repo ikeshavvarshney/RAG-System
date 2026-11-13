@@ -37,13 +37,13 @@ export default function Home() {
         <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[1fr_22rem] lg:items-start">
           <div>
             <h1 className="max-w-[22ch] text-balance text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
-              Question answering over documents whose answers sit in tables and charts
+              Answers about Aligarh Muslim University, cited to the official page
             </h1>
             <p className="mt-5 max-w-[62ch] text-[15px] leading-relaxed text-ink-2">
-              Ordinary text extraction drops a report&apos;s tables and charts or flattens them into
-              numbers with no columns attached. This system reads them with a vision model, indexes
-              every passage for both semantic and keyword search, and answers with citations you can
-              open to the exact page.
+              Students, teachers and staff can ask about admissions, fees, examinations, hostels,
+              discipline, scholarships, leave and service rules. Answers come from AMU&apos;s own
+              documents: the Act, Statutes and Ordinances, admission guides, regulations and forms.
+              Tables and scanned pages are read too, and every answer cites the page you can open.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <Link
@@ -87,16 +87,16 @@ export default function Home() {
             <h2 className="text-lg font-semibold tracking-tight">What to try</h2>
             <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-ink-2">
               <li>
-                <span className="font-medium text-ink">Ask a table or chart question.</span> Pick an
-                example on the chat page, then click a citation number to see the page with the
-                passage highlighted.
+                <span className="font-medium text-ink">Ask an AMU question.</span> Pick an example on
+                the chat page, such as the fee refund rules or Ph.D. duration, then click a citation
+                number to see the page with the passage highlighted.
               </li>
               <li>
                 <span className="font-medium text-ink">Upload your own file.</span> Send it to this
                 session to keep it private and out of the shared corpus.
               </li>
               <li>
-                <span className="font-medium text-ink">Ask something the corpus cannot answer.</span>{" "}
+                <span className="font-medium text-ink">Ask something AMU&apos;s documents do not cover.</span>{" "}
                 The answer falls back to the web and cites those pages instead.
               </li>
               <li>

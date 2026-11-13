@@ -39,7 +39,7 @@ async def query(request: QueryRequest, http: Request) -> QueryResponse:
         200: {
             "description": (
                 "Server-Sent Events: `stage` and `usage` events while the pipeline runs, then one terminal "
-                "`result` (the QueryResponse body) or `error` event. See docs/observability.md."
+                "`result` (the QueryResponse body) or `error` event. See docs/03-system-architecture.md, section 3.7."
             ),
             "content": {"text/event-stream": {"schema": {"type": "string"}}},
         },

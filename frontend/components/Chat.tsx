@@ -26,10 +26,10 @@ import type { ViewerTarget } from "@/lib/viewer";
 type Turn = Extract<ChatEntry, { kind: "turn" }>;
 
 const EXAMPLES = [
-  "What is the combined nameplate capacity of Nigeria's four state-owned refineries?",
-  "How much installed electricity generation capacity did Indonesia have in 2023?",
-  "What total budget did NASA request for fiscal year 2023?",
-  "In the Census chart on age groups by region, how did the Under 18 population in the South change between April 2020 and July 2025?",
+  "If a student withdraws admission 20 days after the last date of admission, what percentage of the fee is refunded?",
+  "What is the maximum duration of a full-time Ph.D. at AMU?",
+  "For how many days of unused earned leave can an AMU employee get cash at retirement?",
+  "What punishments can a student face for ragging at AMU?",
 ];
 
 const EMPTY_STATE: AnswerState = { stages: [], usage: [] };
@@ -377,7 +377,7 @@ export default function Chat() {
                   value={input}
                   onChange={(event) => setInput(event.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder={sessionScoped ? "Ask about this chat's documents" : "Ask about the corpus"}
+                  placeholder={sessionScoped ? "Ask about this chat's documents" : "Ask about AMU"}
                   className="max-h-40 flex-1 resize-none bg-transparent px-2 py-1.5 text-[15px] leading-relaxed outline-none placeholder:text-muted focus-visible:outline-none"
                 />
                 {pending ? (
@@ -433,9 +433,10 @@ function EmptyState({
 }) {
   return (
     <div className="pt-[4vh]">
-      <h1 className="text-2xl font-semibold tracking-tight">Ask the documents</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Ask about Aligarh Muslim University</h1>
       <p className="mt-2 max-w-[60ch] text-sm leading-relaxed text-ink-2">
-        Answers cite the document page they came from. Click a citation to open the page with the
+        Questions are answered from AMU&apos;s official documents: admissions, fees, examinations, hostels,
+        discipline, scholarships, and the rules for teachers and staff. Answers cite the document page they came from. Click a citation to open the page with the
         passage highlighted. When the documents cannot answer, the system searches the web and
         cites those pages instead.
       </p>
@@ -447,7 +448,7 @@ function EmptyState({
         </div>
       )}
 
-      <h2 className="mt-8 text-xs font-medium text-muted">Try a question from the reference corpus</h2>
+      <h2 className="mt-8 text-xs font-medium text-muted">Try a question about AMU</h2>
       <ul className="mt-2 overflow-hidden rounded-lg border border-line">
         {EXAMPLES.map((example) => (
           <li key={example} className="border-b border-line last:border-b-0">
