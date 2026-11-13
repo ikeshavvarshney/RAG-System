@@ -47,6 +47,11 @@ export function categoryLabel(category: string | null): string {
   return CATEGORY_LABELS[category] ?? category.replace(/_/g, " ");
 }
 
+export interface QuestionSet {
+  file: string;
+  label: string;
+}
+
 export interface RunSummary {
   name: string;
   status: "scored" | "partial";
@@ -54,6 +59,7 @@ export interface RunSummary {
   questions: number;
   judge_model: string | null;
   preset: string | null;
+  question_set: QuestionSet;
   scores: Scores;
   corpus_coverage_percent: number | null;
 }
@@ -88,6 +94,7 @@ export interface RunDetail {
     overrides?: Record<string, unknown>;
     effective?: Record<string, unknown>;
   } | null;
+  question_set: QuestionSet;
   split: {
     questions: number;
     counts: Record<AnswerSource, number>;

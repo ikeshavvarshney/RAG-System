@@ -24,9 +24,10 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 BACKEND = REPO_ROOT / "backend"
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
 DEFAULT_REFERENCE = REPO_ROOT / "data" / "eval" / "reference_set.json"
-MANIFEST = REPO_ROOT / "data" / "corpus" / "manifest.csv"
+DEFAULT_MANIFEST = REPO_ROOT / "data" / "amu_corpus" / "manifest.csv"
 
 # Settings reads .env relative to the working directory.
+LAUNCH_DIR = Path.cwd()
 os.chdir(BACKEND)
 sys.path.insert(0, str(BACKEND))
 
@@ -92,7 +93,10 @@ def _normalise_source(source: dict) -> dict:
 
 def audit_reference_set(path: Path = DEFAULT_REFERENCE) -> dict:
     questions = load_questions(path)
-    with MANIFEST.open(encoding="utf-8", newline="") as handle:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    declared = data.get("corpus_manifest") if isinstance(data, dict) else None
+    manifest_path = REPO_ROOT / declared if declared else DEFAULT_MANIFEST
+    with manifest_path.open(encoding="utf-8", newline="") as handle:
         manifest = {row["filename"]: row for row in csv.DictReader(handle)}
     problems = []
     for q in questions:
@@ -210,12 +214,19 @@ def resolve_overrides(preset: str | None, config_file: Path | None, sets: list[s
     return {key: cast_override(key, value) for key, value in merged.items()}
 
 
-def effective_config(preset: str | None, overrides: dict) -> dict:
+def reference_info(path: Path) -> dict:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data = data if isinstance(data, dict) else {}
+    return {"file": path.name, "version": data.get("version"), "corpus_manifest": data.get("corpus_manifest")}
+
+
+def effective_config(preset: str | None, overrides: dict, reference: Path = DEFAULT_REFERENCE) -> dict:
     from app.core.config import settings
 
     return {
         "preset": preset,
         "overrides": overrides,
+        "reference": reference_info(reference),
         "effective": {key: getattr(settings, key) for key in ALLOWED_KEYS},
     }
 
@@ -250,11 +261,16 @@ def applied(overrides: dict):
 def config_diff(stored: dict | None, current: dict | None) -> list[str]:
     old = (stored or {}).get("effective", {})
     new = (current or {}).get("effective", {})
-    return [
+    diff = [
         f"{key}: stored={old.get(key)!r} current={new.get(key)!r}"
         for key in sorted(set(old) | set(new))
         if old.get(key) != new.get(key)
     ]
+    old_ref = ((stored or {}).get("reference") or {}).get("file")
+    new_ref = ((current or {}).get("reference") or {}).get("file")
+    if old_ref and new_ref and old_ref != new_ref:
+        diff.append(f"reference set: stored={old_ref!r} current={new_ref!r}")
+    return diff
 
 
 def answer_source(contexts: list[dict]) -> str:
@@ -757,6 +773,7 @@ def main() -> int:
     parser.add_argument("--set", action="append", default=[], metavar="KEY=VALUE", help="config override, repeatable")
     parser.add_argument("--audit", action="store_true", help="report on the reference set and exit")
     args = parser.parse_args()
+    args.reference = LAUNCH_DIR / args.reference
 
     if args.audit:
         print(json.dumps(audit_reference_set(args.reference), indent=2))
@@ -797,7 +814,7 @@ def run(args, overrides: dict) -> int:
         records = records[: args.limit] if args.limit else records
         normalise(records)
     else:
-        config = effective_config(args.preset, overrides)
+        config = effective_config(args.preset, overrides, args.reference)
     print("effective config:", json.dumps(config["effective"] if config else None), flush=True)
 
     if args.resume and (raw_path.exists() or scores_path.exists()):

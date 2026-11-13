@@ -310,7 +310,7 @@ pip install -e ".[eval]"
 
 The judge is a Groq-hosted model rather than Gemini, so that answers are not scored by the model family that wrote them. Set `GROQ_EVAL_API_KEYS` (comma-separated) and `GROQ_EVAL_MODEL` in `backend/.env`.
 
-Run from the repository root. The harness sends each question in `data/eval/reference_set.json` through the live pipeline with the answer cache bypassed, saves the raw results, then scores one question at a time:
+Run from the repository root. The harness sends each question in `data/eval/reference_set.json` (66 AMU questions; `--reference data/eval/reference_set_general.json` selects the original corpus's 37) through the live pipeline with the answer cache bypassed, saves the raw results, then scores one question at a time:
 
 ```bash
 python eval/run_eval.py --audit                        # report on the reference set and exit
@@ -337,7 +337,7 @@ python scripts/ingest_naive.py               # build data/chroma_naive
 
 ### From the browser
 
-The evaluation page at http://localhost:3000/evaluation shows every run in `eval/results/`: the four metric averages, where answers came from, scores by question category, and each question with its answer beside the reference answer. Choosing a second run under "Compare with" shows the difference per metric over the questions both runs answered from the corpus.
+The evaluation page at http://localhost:3000/evaluation shows every run in `eval/results/`: the four metric averages, where answers came from, scores by question category, and each question with its answer beside the reference answer. Each run is labelled with the question set it used (AMU or general corpus), and "Compare with" offers only runs from the same set, since question ids mean different questions in each. It shows the difference per metric over the questions both runs answered from the corpus.
 
 The same page can start a run. It takes a run name, either the first N questions or the whole set, and one of three configurations (full pipeline, naive baseline, or a chosen fusion weight), then shows progress and the tail of the log while the harness runs. The backend starts `eval/run_eval.py` as a child process, one run at a time, through `POST /api/eval/runs`. A run that was stopped can be resumed under the same name.
 

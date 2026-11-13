@@ -1,11 +1,12 @@
 {
-  "version": "0.1-draft",
-  "description": "Hand-drafted reference question-answer set (docs/05-research-methodology.md, 'Reference Question-Answer Set'). Answers were read from the corpus files directly, never from system output.",
-  "review_status": "Draft. Every entry needs a second read against the source before evaluation. Entries with approximate=true read values off an unlabelled chart and are graded on the named category or year, not the exact figure.",
+  "version": "1.0-amu",
+  "corpus_manifest": "data/amu_corpus/manifest.csv",
+  "description": "Hand-built reference question-answer set for the AMU corpus (docs/05-research-methodology.md, 'Reference Question-Answer Set'). Every answer was read from the corpus files directly, never from system output. The set for the original general-domain corpus is reference_set_general.json.",
+  "review_status": "Answers checked against the source text on 2026-11-13. The two Sarojini Naidu Hall dues questions come from a hall page converted to PDF (origin converted-by-claude in the AMU manifest).",
   "categories": {
     "single_hop": "Answerable from one passage",
-    "multi_hop": "Needs several passages or documents, or arithmetic across them",
-    "table_chart": "Answer lives in a table or chart; visual_dependent marks whether the answer is absent from the surrounding prose",
+    "multi_hop": "Needs several passages or documents, or a comparison across them",
+    "table_chart": "Answer lives in a table; visual_dependent marks whether the answer is absent from the surrounding prose",
     "keyword": "Exact identifier or rare term",
     "out_of_corpus": "Not in the corpus; expected behaviour is web fallback or an honest non-answer"
   },
@@ -13,305 +14,1013 @@
     {
       "id": "Q01",
       "category": "single_hop",
-      "question": "What total budget did NASA request for fiscal year 2023?",
-      "reference_answer": "$26.0 billion, a 4.7% increase over the FY 2022 President's request and an 8.0% increase over FY 2022 enacted.",
-      "sources": [{"doc": "nasa-agency-budget-factsheet-2023.pdf", "pages": [1]}],
+      "question": "What is the maximum duration of a full-time Ph.D. at AMU?",
+      "reference_answer": "Five years from the date of admission, including course-work. The minimum duration is three years.",
+      "sources": [
+        {
+          "doc": "amu-phd-ordinances-current.pdf",
+          "pages": [
+            6
+          ]
+        }
+      ],
       "visual_dependent": false
     },
     {
       "id": "Q02",
       "category": "single_hop",
-      "question": "How much does the FY 2023 NASA budget request include for Mars Sample Return?",
-      "reference_answer": "$822 million.",
-      "sources": [{"doc": "nasa-agency-budget-factsheet-2023.pdf", "pages": [1]}],
+      "question": "What are the minimum and maximum durations of a part-time Ph.D.?",
+      "reference_answer": "A minimum of four years from the date of admission, including course-work, and a maximum of seven years.",
+      "sources": [
+        {
+          "doc": "amu-phd-ordinances-current.pdf",
+          "pages": [
+            6
+          ]
+        }
+      ],
       "visual_dependent": false
     },
     {
       "id": "Q03",
       "category": "single_hop",
-      "question": "At what altitude will the Landsat Next satellites orbit?",
-      "reference_answer": "653 kilometers (406 miles), in a Sun-synchronous orbit.",
-      "sources": [{"doc": "usgs-landsat-next-2024.pdf", "pages": [1]}],
+      "question": "How much extension can women Ph.D. scholars get to submit their thesis?",
+      "reference_answer": "Women scholars and persons with more than 40% disability may be allowed an extension of up to two years to submit the thesis as an ex-student. Other scholars may get a maximum of one year, granted by the CASR on the recommendation of the RAC and BOS.",
+      "sources": [
+        {
+          "doc": "amu-phd-ordinances-current.pdf",
+          "pages": [
+            6
+          ]
+        }
+      ],
       "visual_dependent": false
     },
     {
       "id": "Q04",
       "category": "single_hop",
-      "question": "How many satellites make up Landsat Next and when is it targeted to launch?",
-      "reference_answer": "A constellation of three identical satellites (the 'triplets'), targeted for launch in the early 2030s.",
-      "sources": [{"doc": "usgs-landsat-next-2024.pdf", "pages": [1]}],
+      "question": "What must a Ph.D. scholar publish and present before submitting the thesis?",
+      "reference_answer": "At least one research paper in a Scopus indexed or UGC listed journal, and at least two papers presented in conferences or seminars, with presentation certificates and a reprint of the published paper as evidence.",
+      "sources": [
+        {
+          "doc": "amu-phd-ordinances-current.pdf",
+          "pages": [
+            6,
+            7
+          ]
+        }
+      ],
       "visual_dependent": false
     },
     {
       "id": "Q05",
       "category": "single_hop",
-      "question": "What revisit cycle will the Landsat Next constellation achieve for any location on Earth's land and coastal regions?",
-      "reference_answer": "A 6-day revisit cycle.",
-      "sources": [{"doc": "usgs-landsat-next-2024.pdf", "pages": [1]}],
+      "question": "Within how long after the pre-submission seminar must a Ph.D. thesis be submitted?",
+      "reference_answer": "Within six months of the pre-submission seminar, but not earlier than one month; otherwise a fresh pre-submission seminar is required.",
+      "sources": [
+        {
+          "doc": "amu-phd-ordinances-current.pdf",
+          "pages": [
+            6
+          ]
+        }
+      ],
       "visual_dependent": false
     },
     {
       "id": "Q06",
       "category": "single_hop",
-      "question": "How large is U.S. firms' direct exposure to Evergrande, and who reported it?",
-      "reference_answer": "About $348.4 million, according to Bloomberg.",
-      "sources": [{"doc": "crs-evergrande-china-debt-2024.pdf", "pages": [1]}],
+      "question": "Who is the Visitor of Aligarh Muslim University?",
+      "reference_answer": "The President (of India) is the Visitor of the University, under Section 13 of the AMU Act.",
+      "sources": [
+        {
+          "doc": "amu-act-1920-updated.pdf",
+          "pages": [
+            16
+          ]
+        }
+      ],
       "visual_dependent": false
     },
     {
       "id": "Q07",
       "category": "single_hop",
-      "question": "Where is Evergrande based and when was it founded?",
-      "reference_answer": "It is based in Shenzhen and was founded in 1996.",
-      "sources": [{"doc": "crs-evergrande-china-debt-2024.pdf", "pages": [1]}],
+      "question": "For how many days of unused earned leave can an AMU employee get cash at retirement?",
+      "reference_answer": "A maximum of 300 days.",
+      "sources": [
+        {
+          "doc": "amu-leave-rules-revised.pdf",
+          "pages": [
+            7
+          ]
+        }
+      ],
       "visual_dependent": false
     },
     {
       "id": "Q08",
       "category": "single_hop",
-      "question": "According to the IMF, roughly what share of China's GDP does the property market account for?",
-      "reference_answer": "About 30%, a higher share than in most countries.",
-      "sources": [{"doc": "crs-evergrande-china-debt-2024.pdf", "pages": [2]}],
+      "question": "How much child care leave can a woman teacher at AMU take?",
+      "reference_answer": "Up to two years (730 days) over the entire service period, for taking care of minor children.",
+      "sources": [
+        {
+          "doc": "amu-leave-rules-revised.pdf",
+          "pages": [
+            24
+          ]
+        }
+      ],
       "visual_dependent": false
     },
     {
       "id": "Q09",
       "category": "single_hop",
-      "question": "How large was Chinese local government debt in 2022?",
-      "reference_answer": "About $12.6 trillion, or 76% of GDP, according to the IMF.",
-      "sources": [{"doc": "crs-evergrande-china-debt-2024.pdf", "pages": [2]}],
+      "question": "What is the fee for a migration certificate from AMU?",
+      "reference_answer": "Rs. 50, paid by bank challan at the SBI AMU branch or by demand draft in favour of the Finance Officer, AMU.",
+      "sources": [
+        {
+          "doc": "amu-migration-certificate-form.pdf",
+          "pages": [
+            1
+          ]
+        }
+      ],
       "visual_dependent": false
     },
     {
       "id": "Q10",
       "category": "single_hop",
-      "question": "What share of U.S. adults with low English literacy were born outside the United States, compared with their share of all adults?",
-      "reference_answer": "34 percent of adults with low literacy skills were born outside the U.S., compared with 15 percent of the total population.",
-      "sources": [{"doc": "nces-adult-literacy-2019.pdf", "pages": [2]}],
+      "question": "What is the fine for returning a book bank book late at the engineering college library?",
+      "reference_answer": "Re. 1 per day per book until returned, up to a maximum of the cost of the book. Books must be returned within 10 days after the end-semester examination, or as announced.",
+      "sources": [
+        {
+          "doc": "amu-engineering-library-book-bank-rules.pdf",
+          "pages": [
+            1
+          ]
+        }
+      ],
       "visual_dependent": false
     },
     {
       "id": "Q11",
       "category": "single_hop",
-      "question": "What age range of adults does the PIAAC study cover?",
-      "reference_answer": "Working-age adults, ages 16-65.",
-      "sources": [{"doc": "nces-adult-literacy-2019.pdf", "pages": [1]}],
+      "question": "At what intervals are financial upgradations given under the MACP scheme?",
+      "reference_answer": "Three financial upgradations, at 10, 20 and 30 years of continuous regular service.",
+      "sources": [
+        {
+          "doc": "amu-macp-guidelines.pdf",
+          "pages": [
+            2
+          ]
+        }
+      ],
       "visual_dependent": false
     },
     {
       "id": "Q12",
       "category": "single_hop",
-      "question": "Which STEM occupation group had the largest employment in the BLS overview, and how many people?",
-      "reference_answer": "Group 4-A (Health research, development, design, or practitioner occupations), with 4,777,850.",
-      "sources": [{"doc": "bls-stem-employment-wages-undated.pdf", "pages": [3]}],
+      "question": "Is a student allowed to carry a switched-off mobile phone into an AMU examination?",
+      "reference_answer": "No. Possessing a mobile phone or any electronic gadget other than a calculator, even when switched off, counts as unfair means.",
+      "sources": [
+        {
+          "doc": "amu-exam-unfair-means-disorderly-conduct-regulations.pdf",
+          "pages": [
+            2
+          ]
+        }
+      ],
       "visual_dependent": false
     },
     {
       "id": "Q13",
       "category": "single_hop",
-      "question": "What is the National Initiative for Cybersecurity Education (NICE) and what does its Workforce Framework provide?",
-      "reference_answer": "NICE, led by NIST, is a partnership among government, academia and the private sector focused on cybersecurity education, training and workforce development. Its Workforce Framework establishes a taxonomy and common lexicon describing cybersecurity work and workers.",
-      "sources": [{"doc": "nist-cybersecurity-privacy-vitals-2022.pdf", "pages": [4]}],
+      "question": "What happens if a faculty member spends more than 20% of office time on their start-up?",
+      "reference_answer": "They must take leave without pay, earned leave or another leave permissible by the university.",
+      "sources": [
+        {
+          "doc": "amu-faculty-entrepreneurship-policy.pdf",
+          "pages": [
+            5
+          ]
+        }
+      ],
       "visual_dependent": false
     },
     {
       "id": "Q14",
       "category": "single_hop",
-      "question": "How much of the excess CO2 emitted is absorbed by the terrestrial biosphere and the ocean?",
-      "reference_answer": "About half of the excess CO2 emission is absorbed by the terrestrial biosphere and the ocean, where it leads to ocean acidification.",
-      "sources": [{"doc": "noaa-greenhouse-gases-climate-factsheet-undated.pdf", "pages": [1]}],
+      "question": "What qualification does an Assistant Professor in the Faculty of Arts need?",
+      "reference_answer": "A Master's degree with 55% marks (or equivalent grade) in a relevant subject, and the candidate must have cleared NET conducted by the UGC or CSIR (or a similar test), or hold a Ph.D. under the alternative eligibility route.",
+      "sources": [
+        {
+          "doc": "ugc-regulations-minimum-qualifications-teachers-2018.pdf",
+          "pages": [
+            6
+          ]
+        }
+      ],
       "visual_dependent": false
     },
     {
       "id": "Q15",
       "category": "single_hop",
-      "question": "Over what period is the federal budget deficit measured?",
-      "reference_answer": "Over the fiscal year, which runs from October 1 through September 30.",
-      "sources": [{"doc": "crs-deficits-debt-limit-2024.pdf", "pages": [1]}],
+      "question": "What punishments can a student face for ragging at AMU?",
+      "reference_answer": "Suspension from classes, withholding scholarships and benefits, debarring from tests and examinations, withholding results, debarring from representing the University, suspension or expulsion from the hostel, cancellation of admission, rustication for one to four semesters, and expulsion with debarring from admission elsewhere.",
+      "sources": [
+        {
+          "doc": "amu-anti-ragging-pamphlet-2024-25.pdf",
+          "pages": [
+            1
+          ]
+        },
+        {
+          "doc": "amu-ragging-pamphlet-2021.pdf",
+          "pages": [
+            1
+          ]
+        }
+      ],
       "visual_dependent": false
     },
     {
       "id": "Q16",
-      "category": "multi_hop",
-      "question": "How much more does NASA's FY 2023 request give Planetary Science than Astrophysics?",
-      "reference_answer": "$1.604 billion more ($3.160 billion for Planetary Science minus $1.556 billion for Astrophysics).",
-      "sources": [{"doc": "nasa-agency-budget-factsheet-2023.pdf", "pages": [2]}],
+      "category": "single_hop",
+      "question": "What kind of room do fresh students get in Sarojini Naidu Hall?",
+      "reference_answer": "Fresh students of any course are accommodated in 5-seater rooms. Single rooms are given only to MD/MS/PG medical and foreign students.",
+      "sources": [
+        {
+          "doc": "amu-sarojini-naidu-hall.pdf",
+          "pages": [
+            1
+          ]
+        }
+      ],
       "visual_dependent": false
     },
     {
       "id": "Q17",
-      "category": "multi_hop",
-      "question": "What share of NASA's FY 2023 Science request goes to Earth Science and Planetary Science combined?",
-      "reference_answer": "About 70%: $2.412 billion plus $3.160 billion is $5.572 billion, out of $7.988 billion for Science.",
-      "sources": [{"doc": "nasa-agency-budget-factsheet-2023.pdf", "pages": [2]}],
+      "category": "single_hop",
+      "question": "How many days of casual leave can an AMU teacher take in a calendar year?",
+      "reference_answer": "Not more than 8 days in a calendar year. Casual leave cannot be combined with other leave except special casual leave, but may be combined with holidays and Sundays.",
+      "sources": [
+        {
+          "doc": "amu-leave-rules-revised.pdf",
+          "pages": [
+            13
+          ]
+        }
+      ],
       "visual_dependent": false
     },
     {
       "id": "Q18",
-      "category": "multi_hop",
-      "question": "By how many percentage points of GDP is the federal deficit projected to grow between FY2024 and FY2054, and how does publicly held debt change over the same period?",
-      "reference_answer": "The deficit rises from 6.4% to 8.5% of GDP, an increase of 2.1 points. Publicly held debt rises from 98% to 166% of GDP, an increase of 68 points.",
-      "sources": [{"doc": "crs-deficits-debt-limit-2024.pdf", "pages": [2]}],
+      "category": "single_hop",
+      "question": "What is the maximum earned leave an AMU teacher can take at one time?",
+      "reference_answer": "60 days at a time. More than 60 days may be sanctioned for higher study, training, leave on medical certificate, or leave spent outside India.",
+      "sources": [
+        {
+          "doc": "amu-leave-rules-revised.pdf",
+          "pages": [
+            15
+          ]
+        }
+      ],
       "visual_dependent": false
     },
     {
       "id": "Q19",
-      "category": "multi_hop",
-      "question": "How much shorter is Landsat Next's revisit time than the repeat cycle of Landsat 8 or 9 individually, and than both combined?",
-      "reference_answer": "Landsat Next revisits every 6 days: 10 days shorter than the 16-day repeat cycle of Landsat 8 or 9 individually, and 2 days shorter than their combined 8-day repeat cycle.",
-      "sources": [{"doc": "usgs-landsat-next-2024.pdf", "pages": [1]}],
+      "category": "single_hop",
+      "question": "How long is maternity leave for a woman teacher at AMU?",
+      "reference_answer": "Up to 180 days on full pay, which may be availed twice in the entire career.",
+      "sources": [
+        {
+          "doc": "amu-leave-rules-revised.pdf",
+          "pages": [
+            17
+          ]
+        }
+      ],
       "visual_dependent": false
     },
     {
       "id": "Q20",
-      "category": "multi_hop",
-      "question": "What do the NASA budget factsheet and the NOAA greenhouse gas factsheet each say about monitoring greenhouse gases?",
-      "reference_answer": "NASA's request funds prototyping a greenhouse gas monitoring and information system as part of an Earth Information Center, alongside $2.4 billion for Earth science and observations. NOAA describes the Annual Greenhouse Gas Index, ocean carbon observations, and satellites that monitor fires releasing greenhouse gases.",
+      "category": "single_hop",
+      "question": "How many days of paternity leave can a male teacher get?",
+      "reference_answer": "15 days during the confinement of his wife, granted only up to two children.",
       "sources": [
-        {"doc": "nasa-agency-budget-factsheet-2023.pdf", "pages": [1]},
-        {"doc": "noaa-greenhouse-gases-climate-factsheet-undated.pdf", "pages": [2]}
+        {
+          "doc": "amu-leave-rules-revised.pdf",
+          "pages": [
+            17
+          ]
+        }
       ],
       "visual_dependent": false
     },
     {
       "id": "Q21",
-      "category": "multi_hop",
-      "question": "How many more people work in BLS STEM group 4-A than in group 1-D?",
-      "reference_answer": "4,243,810 more (4,777,850 minus 534,040).",
-      "sources": [{"doc": "bls-stem-employment-wages-undated.pdf", "pages": [3]}],
+      "category": "single_hop",
+      "question": "For how long is study leave paid for an AMU teacher?",
+      "reference_answer": "Three years: two years in the first instance, extendable by one more year if the research guide reports adequate progress.",
+      "sources": [
+        {
+          "doc": "amu-leave-rules-revised.pdf",
+          "pages": [
+            20
+          ]
+        }
+      ],
       "visual_dependent": false
     },
     {
       "id": "Q22",
-      "category": "table_chart",
-      "question": "In the NASA budget chart, what budget is shown for FY 2027?",
-      "reference_answer": "$28.1 billion.",
-      "sources": [{"doc": "nasa-agency-budget-factsheet-2023.pdf", "pages": [1]}],
-      "visual_dependent": true,
-      "notes": "Bar chart on page 1. The values also exist in the PDF text layer, so OCR may recover them."
+      "category": "single_hop",
+      "question": "Who is eligible for sabbatical leave at AMU?",
+      "reference_answer": "Permanent, whole-time teachers who have completed seven years of service as Reader/Associate Professor or Professor, to undertake study, research or other academic pursuit.",
+      "sources": [
+        {
+          "doc": "amu-leave-rules-revised.pdf",
+          "pages": [
+            23
+          ]
+        }
+      ],
+      "visual_dependent": false
     },
     {
       "id": "Q23",
-      "category": "table_chart",
-      "question": "In the Landsat Next spectral band table, what is the pixel resolution and wavelength range of band 11, NIR Broad?",
-      "reference_answer": "10 m pixel resolution, 784.5-899.5 nm.",
-      "sources": [{"doc": "usgs-landsat-next-2024.pdf", "pages": [2]}],
-      "visual_dependent": true
+      "category": "single_hop",
+      "question": "Which AMU teachers can apply for financial assistance to attend a conference?",
+      "reference_answer": "A teacher with at least one year of permanent service, or at least three years of regular service as a temporary teacher, for a truly national or international event.",
+      "sources": [
+        {
+          "doc": "amu-guidelines-financial-assistance-teachers-conferences.pdf",
+          "pages": [
+            1
+          ]
+        }
+      ],
+      "visual_dependent": false
     },
     {
       "id": "Q24",
-      "category": "table_chart",
-      "question": "According to Table 1 of the CRS deficits report, what were federal revenues as a percentage of GDP in FY2024?",
-      "reference_answer": "17.1% of GDP (outlays 23.4%, deficit 6.4%).",
-      "sources": [{"doc": "crs-deficits-debt-limit-2024.pdf", "pages": [2]}],
-      "visual_dependent": true,
-      "notes": "Table has a text layer."
+      "category": "single_hop",
+      "question": "What conditions must a research scholar meet to get university funding for a conference paper?",
+      "reference_answer": "They must be a bona fide M.Phil./Ph.D. scholar with regular attendance, be the first author of the paper, and be not more than 30 years old on the date the conference begins.",
+      "sources": [
+        {
+          "doc": "amu-guidelines-financial-assistance-research-scholars.pdf",
+          "pages": [
+            1
+          ]
+        }
+      ],
+      "visual_dependent": false
     },
     {
       "id": "Q25",
-      "category": "table_chart",
-      "question": "What publicly held debt as a percentage of GDP does the CRS table project for FY2054?",
-      "reference_answer": "166% of GDP.",
-      "sources": [{"doc": "crs-deficits-debt-limit-2024.pdf", "pages": [2]}],
-      "visual_dependent": true,
-      "notes": "Table has a text layer."
+      "category": "single_hop",
+      "question": "What share of seats is reserved for persons with benchmark disabilities in AMU admissions?",
+      "reference_answer": "5% of seats, over and above the approved intake, wherever applicable.",
+      "sources": [
+        {
+          "doc": "amu-guide-to-admissions-2026-27.pdf",
+          "pages": [
+            24
+          ]
+        }
+      ],
+      "visual_dependent": false
     },
     {
       "id": "Q26",
-      "category": "table_chart",
-      "question": "In the Census Bureau chart of population growth by city size and region, what was the average percent change for medium-sized places in the South in 2024-2025?",
-      "reference_answer": "1.2 percent (down from 1.6 percent in 2023-2024).",
-      "sources": [{"doc": "census-population-growth-slows-2026.jpg", "pages": [1]}],
-      "visual_dependent": true
+      "category": "single_hop",
+      "question": "How much of a programme can a student take through SWAYAM online courses?",
+      "reference_answer": "Up to 40% of the total courses in a programme in a semester, as per the UGC SWAYAM credit framework regulations of 2021.",
+      "sources": [
+        {
+          "doc": "amu-swayam-courses-sop.pdf",
+          "pages": [
+            1
+          ]
+        }
+      ],
+      "visual_dependent": false
     },
     {
       "id": "Q27",
-      "category": "table_chart",
-      "question": "Which region and city-size group had negative average population change in 2024-2025 in the Census Bureau chart?",
-      "reference_answer": "Small places in the Northeast, at -0.2 percent.",
-      "sources": [{"doc": "census-population-growth-slows-2026.jpg", "pages": [1]}],
-      "visual_dependent": true
+      "category": "single_hop",
+      "question": "Is a qualifying exam percentage of 49.9% rounded up to 50% for admission?",
+      "reference_answer": "No. Marks falling short by even a decimal fraction are not rounded off to the next whole number. PH-category candidates get a relaxation of 5% marks in the qualifying examination.",
+      "sources": [
+        {
+          "doc": "amu-procedure-departmental-test-courses.pdf",
+          "pages": [
+            1
+          ]
+        }
+      ],
+      "visual_dependent": false
     },
     {
       "id": "Q28",
-      "category": "table_chart",
-      "question": "By how many percentage points did 2024-2025 growth for small places in the South exceed that of small places in the Northeast?",
-      "reference_answer": "0.6 points (0.4 percent in the South minus -0.2 percent in the Northeast).",
-      "sources": [{"doc": "census-population-growth-slows-2026.jpg", "pages": [1]}],
-      "visual_dependent": true
+      "category": "single_hop",
+      "question": "Is writing on walls or pasting objectionable posters a disciplinary offence for AMU students?",
+      "reference_answer": "Yes. Pasting posters or distributing pamphlets or handbills of an objectionable nature, or writing on walls and disfiguring buildings, is listed as misconduct in the Students' Conduct and Discipline Rules.",
+      "sources": [
+        {
+          "doc": "amu-students-conduct-discipline-rules-1985.pdf",
+          "pages": [
+            6
+          ]
+        }
+      ],
+      "visual_dependent": false
     },
     {
       "id": "Q29",
-      "category": "table_chart",
-      "question": "In which launch year does the USGS chart show the most Earth observing satellites launched, and which type dominates that year?",
-      "reference_answer": "2023, at roughly 247 satellites, dominated by commercial satellites.",
-      "sources": [{"doc": "usgs-earth-observing-satellites-launched-2026.png", "pages": [1]}],
-      "visual_dependent": true,
-      "approximate": true
+      "category": "single_hop",
+      "question": "Does the University Health Service have an emergency service for students?",
+      "reference_answer": "Yes, it runs a 24-hour emergency for first aid and immediate treatment of students, with emergency drugs, injections and IV fluids always available.",
+      "sources": [
+        {
+          "doc": "amu-university-health-services.pdf",
+          "pages": [
+            1
+          ]
+        }
+      ],
+      "visual_dependent": false
     },
     {
       "id": "Q30",
-      "category": "table_chart",
-      "question": "Which EU member state had the lowest household internet access in 2015 in the Eurostat chart, and roughly what percentage?",
-      "reference_answer": "Bulgaria, at roughly 59% of households.",
-      "sources": [{"doc": "eurostat-household-internet-access-2025.png", "pages": [1]}],
-      "visual_dependent": true,
-      "approximate": true
+      "category": "single_hop",
+      "question": "Who is the appointing authority for Assistant Registrars and for posts below that rank?",
+      "reference_answer": "The Executive Council for Assistant Registrars and posts with equivalent or higher pay scales; the Vice-Chancellor for posts below that rank.",
+      "sources": [
+        {
+          "doc": "amu-cadre-recruitment-rules.pdf",
+          "pages": [
+            9
+          ]
+        }
+      ],
+      "visual_dependent": false
     },
     {
       "id": "Q31",
       "category": "table_chart",
-      "question": "Which EU member state had the highest median population age in 2025 in the Eurostat chart?",
-      "reference_answer": "Italy, at roughly 49 years.",
-      "sources": [{"doc": "eurostat-median-age-population-2025.png", "pages": [1]}],
-      "visual_dependent": true,
-      "approximate": true
+      "question": "If a student withdraws admission 20 days after the last date of admission, what percentage of the fee is refunded?",
+      "reference_answer": "50% (category D: 30 days or less, but more than 15 days, after the notified last date of admission). Caution money is refunded in full.",
+      "sources": [
+        {
+          "doc": "amu-guide-to-admissions-2025-26.pdf",
+          "pages": [
+            51
+          ]
+        },
+        {
+          "doc": "amu-fee-refund-policy.pdf",
+          "pages": [
+            1
+          ]
+        }
+      ],
+      "visual_dependent": true
     },
     {
       "id": "Q32",
-      "category": "keyword",
-      "question": "What does P.L. 116-222 direct with respect to PRC firms?",
-      "reference_answer": "It directed U.S. audit oversight of, and reporting requirements for, People's Republic of China firms.",
-      "sources": [{"doc": "crs-evergrande-china-debt-2024.pdf", "pages": [1]}],
-      "visual_dependent": false
+      "category": "table_chart",
+      "question": "How much is refunded if admission is cancelled 15 or more days before the last date of admission?",
+      "reference_answer": "100% (category A), less a processing charge of not more than 5% of the fees paid, subject to a maximum of Rs. 5,000.",
+      "sources": [
+        {
+          "doc": "amu-guide-to-admissions-2025-26.pdf",
+          "pages": [
+            51
+          ]
+        },
+        {
+          "doc": "amu-fee-refund-policy.pdf",
+          "pages": [
+            1
+          ]
+        }
+      ],
+      "visual_dependent": true
     },
     {
       "id": "Q33",
-      "category": "keyword",
-      "question": "What is the Worldwide Reference System-3?",
-      "reference_answer": "A new global notation system on which the Landsat Next satellites will provide higher spatial resolution observations.",
-      "sources": [{"doc": "usgs-landsat-next-2024.pdf", "pages": [1]}],
-      "visual_dependent": false
+      "category": "table_chart",
+      "question": "Is any fee refunded if a student withdraws more than 30 days after the last date of admission?",
+      "reference_answer": "No, the refund is 0% (category E). Only the caution money is refunded in full.",
+      "sources": [
+        {
+          "doc": "amu-guide-to-admissions-2025-26.pdf",
+          "pages": [
+            51
+          ]
+        },
+        {
+          "doc": "amu-fee-refund-policy.pdf",
+          "pages": [
+            1
+          ]
+        }
+      ],
+      "visual_dependent": true
     },
     {
       "id": "Q34",
-      "category": "keyword",
-      "question": "What is BLS STEM group 3-C and what is its employment?",
-      "reference_answer": "Postsecondary teaching architecture occupations, with the lowest employment of the 20 groups at 7,340.",
-      "sources": [{"doc": "bls-stem-employment-wages-undated.pdf", "pages": [3]}],
-      "visual_dependent": false
+      "category": "table_chart",
+      "question": "What is the annual fee for Class IX-X in AMU schools for boys and for girls in 2026-27?",
+      "reference_answer": "Rs. 9,600 for boys and Rs. 7,200 for girls, charged in four equal instalments.",
+      "sources": [
+        {
+          "doc": "amu-guide-to-admissions-schools-2026-27.pdf",
+          "pages": [
+            4
+          ]
+        }
+      ],
+      "visual_dependent": true
     },
     {
       "id": "Q35",
-      "category": "keyword",
-      "question": "What is COSI in the NASA FY 2023 budget request?",
-      "reference_answer": "The Compton Spectrometer and Imager, a recently selected Explorers program mission funded under Astrophysics.",
-      "sources": [{"doc": "nasa-agency-budget-factsheet-2023.pdf", "pages": [2]}],
-      "visual_dependent": false
+      "category": "table_chart",
+      "question": "What does a Class I student pay in AMU schools apart from the annual fee?",
+      "reference_answer": "The annual fee for Classes I-II is Rs. 6,000. In addition there is an admission fee of Rs. 25 at admission and Rs. 200 per year towards the Students Benevolent Fund; hostel and food charges are extra where applicable.",
+      "sources": [
+        {
+          "doc": "amu-guide-to-admissions-schools-2026-27.pdf",
+          "pages": [
+            4
+          ]
+        }
+      ],
+      "visual_dependent": true
     },
     {
       "id": "Q36",
+      "category": "table_chart",
+      "question": "What are the monthly mess and dhobi charges in Sarojini Naidu Hall?",
+      "reference_answer": "Mess charges are Rs. 1,200 per month and dhobi charges Rs. 80 per month. The hall development charge is Rs. 1,500 per year.",
+      "sources": [
+        {
+          "doc": "amu-sarojini-naidu-hall.pdf",
+          "pages": [
+            6
+          ]
+        }
+      ],
+      "visual_dependent": true
+    },
+    {
+      "id": "Q37",
+      "category": "table_chart",
+      "question": "How much does Sarojini Naidu Hall charge an external guest per day?",
+      "reference_answer": "Rs. 200 per day for an external guest (Rs. 75 for an internal guest from the same hall, Rs. 125 from other halls).",
+      "sources": [
+        {
+          "doc": "amu-sarojini-naidu-hall.pdf",
+          "pages": [
+            6
+          ]
+        }
+      ],
+      "visual_dependent": true
+    },
+    {
+      "id": "Q38",
+      "category": "table_chart",
+      "question": "What attendance is required in lectures, practicals and tutorials for Arts, Social Sciences, Science and Commerce students?",
+      "reference_answer": "75% in each of lectures, practicals and tutorials.",
+      "sources": [
+        {
+          "doc": "amu-academic-ordinances.pdf",
+          "pages": [
+            65
+          ]
+        }
+      ],
+      "visual_dependent": true
+    },
+    {
+      "id": "Q39",
+      "category": "table_chart",
+      "question": "What is the punishment in a university examination for disorderly conduct under clause II(h)(viii) or (ix)?",
+      "reference_answer": "The candidate is debarred for one academic year and all the papers of the semester, year or professional examination concerned are cancelled.",
+      "sources": [
+        {
+          "doc": "amu-exam-unfair-means-disorderly-conduct-regulations.pdf",
+          "pages": [
+            6
+          ]
+        }
+      ],
+      "visual_dependent": true
+    },
+    {
+      "id": "Q40",
+      "category": "table_chart",
+      "question": "How many credits is one practical period per week worth in the four-year undergraduate programme?",
+      "reference_answer": "0.5 credit. One lecture or one tutorial period per week is 1 credit.",
+      "sources": [
+        {
+          "doc": "amu-fyup-ordinances-academic.pdf",
+          "pages": [
+            5
+          ]
+        }
+      ],
+      "visual_dependent": false
+    },
+    {
+      "id": "Q41",
+      "category": "table_chart",
+      "question": "How many points does a Ph.D. carry when short-listing candidates for Assistant Professor interviews?",
+      "reference_answer": "30 points. For comparison, NET with JRF carries 7, NET 5 and SLET/SET 3.",
+      "sources": [
+        {
+          "doc": "ugc-regulations-minimum-qualifications-teachers-2018.pdf",
+          "pages": [
+            23
+          ]
+        }
+      ],
+      "visual_dependent": true
+    },
+    {
+      "id": "Q42",
+      "category": "table_chart",
+      "question": "What is the last date to apply for conference funding for events between 1 April and 30 June?",
+      "reference_answer": "15 March (1st block). The other blocks are July-September (15 June), October-December (15 September) and January-March (15 December).",
+      "sources": [
+        {
+          "doc": "amu-guidelines-financial-assistance-teachers-conferences.pdf",
+          "pages": [
+            1
+          ]
+        }
+      ],
+      "visual_dependent": true
+    },
+    {
+      "id": "Q43",
+      "category": "table_chart",
+      "question": "What happens at the Students' Counselling Centre if a student's symptoms indicate a possible clinical diagnosis?",
+      "reference_answer": "The student is referred to the psychiatric ward of the Medical College, with supportive follow-up by the Counselling Centre. Mild to moderate concerns continue with counselling and follow-up sessions instead.",
+      "sources": [
+        {
+          "doc": "amu-counselling-process-flowchart.pdf",
+          "pages": [
+            1
+          ]
+        }
+      ],
+      "visual_dependent": true
+    },
+    {
+      "id": "Q44",
+      "category": "multi_hop",
+      "question": "How did the processing fee for foreign national and NRI applicants change between 2025-26 and 2026-27?",
+      "reference_answer": "It rose from Rs. 8,600 in 2025-26 to Rs. 9,500 in 2026-27, an increase of Rs. 900; both are stated as equivalent to US$ 100 and are non-refundable.",
+      "sources": [
+        {
+          "doc": "amu-guide-to-admissions-supplement-fn-2025-26.pdf",
+          "pages": [
+            4
+          ]
+        },
+        {
+          "doc": "amu-guide-to-admissions-supplement-fn-2026-27.pdf",
+          "pages": [
+            4
+          ]
+        }
+      ],
+      "visual_dependent": false
+    },
+    {
+      "id": "Q45",
+      "category": "multi_hop",
+      "question": "Did the Class IX-X fee for boys in AMU schools change between 2025-26 and 2026-27?",
+      "reference_answer": "No. It is Rs. 9,600 per year in both the 2025-26 and 2026-27 guides.",
+      "sources": [
+        {
+          "doc": "amu-guide-to-admissions-schools-2025-26.pdf",
+          "pages": [
+            4
+          ]
+        },
+        {
+          "doc": "amu-guide-to-admissions-schools-2026-27.pdf",
+          "pages": [
+            4
+          ]
+        }
+      ],
+      "visual_dependent": true
+    },
+    {
+      "id": "Q46",
+      "category": "multi_hop",
+      "question": "How do the maximum durations of full-time and part-time Ph.D. compare, and what extra time can women scholars get?",
+      "reference_answer": "Full-time is a maximum of five years and part-time a maximum of seven years. Women scholars and persons with more than 40% disability may get up to two more years to submit the thesis, against one year for others.",
+      "sources": [
+        {
+          "doc": "amu-phd-ordinances-current.pdf",
+          "pages": [
+            6
+          ]
+        }
+      ],
+      "visual_dependent": false
+    },
+    {
+      "id": "Q47",
+      "category": "multi_hop",
+      "question": "What are the age limits for undergraduate and postgraduate students to contest AMU Students' Union elections?",
+      "reference_answer": "Undergraduates must be between 17 and 22 on the date of nomination, relaxed to 24 for professional courses of 4 to 5 years. Postgraduates may be at most 25.",
+      "sources": [
+        {
+          "doc": "amu-students-union-election-regulations-2019.pdf",
+          "pages": [
+            4
+          ]
+        }
+      ],
+      "visual_dependent": false
+    },
+    {
+      "id": "Q48",
+      "category": "multi_hop",
+      "question": "What attendance and academic conditions must a candidate meet to contest the Students' Union election?",
+      "reference_answer": "No academic arrears in the year of contesting, and at least 75% attendance or the University's prescribed minimum, whichever is higher, counted ten days before filing the nomination. A candidate may contest for an executive member post at most twice and for an office-bearer post only once.",
+      "sources": [
+        {
+          "doc": "amu-students-union-election-regulations-2019.pdf",
+          "pages": [
+            5
+          ]
+        }
+      ],
+      "visual_dependent": false
+    },
+    {
+      "id": "Q49",
+      "category": "multi_hop",
+      "question": "In the four-year undergraduate programme, what attendance makes a student eligible for the end-semester exam, and when can a shortage be condoned?",
+      "reference_answer": "75% or more attendance in a course makes the student eligible; with 65% or more but less than 75%, the shortage may be considered for condonation.",
+      "sources": [
+        {
+          "doc": "amu-fyup-ordinances-academic.pdf",
+          "pages": [
+            8
+          ]
+        }
+      ],
+      "visual_dependent": false
+    },
+    {
+      "id": "Q50",
+      "category": "multi_hop",
+      "question": "Who sanctions maternity leave and who sanctions paternity leave for AMU teachers?",
+      "reference_answer": "Maternity leave is sanctioned by the Dean of the Faculty, Principal of the College or Head of the School concerned; paternity leave by the Registrar.",
+      "sources": [
+        {
+          "doc": "amu-leave-rules-revised.pdf",
+          "pages": [
+            13
+          ]
+        }
+      ],
+      "visual_dependent": true
+    },
+    {
+      "id": "Q51",
+      "category": "multi_hop",
+      "question": "Compare maternity and paternity leave for AMU teachers.",
+      "reference_answer": "Maternity leave is up to 180 days on full pay, availed twice in the career; paternity leave is 15 days during the wife's confinement, for up to two children.",
+      "sources": [
+        {
+          "doc": "amu-leave-rules-revised.pdf",
+          "pages": [
+            17
+          ]
+        }
+      ],
+      "visual_dependent": false
+    },
+    {
+      "id": "Q52",
+      "category": "multi_hop",
+      "question": "What is the maximum earned leave an AMU teacher can accumulate, and how much of it can be encashed at retirement?",
+      "reference_answer": "Earned leave cannot accumulate beyond 300 days, and encashment at retirement is limited to a maximum of 300 days.",
+      "sources": [
+        {
+          "doc": "amu-leave-rules-revised.pdf",
+          "pages": [
+            15,
+            7
+          ]
+        }
+      ],
+      "visual_dependent": false
+    },
+    {
+      "id": "Q53",
+      "category": "multi_hop",
+      "question": "How do the eligibility rules for conference funding differ between teachers and research scholars?",
+      "reference_answer": "Teachers need at least one year of permanent or three years of temporary service. Research scholars must be bona fide M.Phil./Ph.D. students with regular attendance, first author of the paper, and at most 30 years old.",
+      "sources": [
+        {
+          "doc": "amu-guidelines-financial-assistance-teachers-conferences.pdf",
+          "pages": [
+            1
+          ]
+        },
+        {
+          "doc": "amu-guidelines-financial-assistance-research-scholars.pdf",
+          "pages": [
+            1
+          ]
+        }
+      ],
+      "visual_dependent": false
+    },
+    {
+      "id": "Q54",
+      "category": "multi_hop",
+      "question": "What concessions do candidates with disabilities get in AMU admissions?",
+      "reference_answer": "5% of seats are reserved for persons with benchmark disabilities over and above the intake, they get up to five years of age relaxation where a course has a maximum age limit, and PH candidates get a 5% relaxation in qualifying marks.",
+      "sources": [
+        {
+          "doc": "amu-guide-to-admissions-2026-27.pdf",
+          "pages": [
+            24,
+            25
+          ]
+        },
+        {
+          "doc": "amu-procedure-departmental-test-courses.pdf",
+          "pages": [
+            1
+          ]
+        }
+      ],
+      "visual_dependent": false
+    },
+    {
+      "id": "Q55",
+      "category": "multi_hop",
+      "question": "Besides the Vice-Chancellor, who can impose penalties under the Students' Conduct and Discipline Rules?",
+      "reference_answer": "Deans of Faculties and the Dean Students' Welfare, Principals of Colleges/Institutions, Chairmen of Departments, the Proctor, the Librarian of the Maulana Azad Library, Provosts of Halls and NRSC, the Secretary of the University Games Committee, and anyone else authorised by the Vice-Chancellor.",
+      "sources": [
+        {
+          "doc": "amu-students-conduct-discipline-rules-1985.pdf",
+          "pages": [
+            7
+          ]
+        }
+      ],
+      "visual_dependent": false
+    },
+    {
+      "id": "Q56",
+      "category": "keyword",
+      "question": "Which chapter of the Ordinances (Academic) covers the Ph.D. programme, and from which session is it effective?",
+      "reference_answer": "Chapter XXV (E), effective from the session 2022-23.",
+      "sources": [
+        {
+          "doc": "amu-phd-ordinances-current.pdf",
+          "pages": [
+            1
+          ]
+        }
+      ],
+      "visual_dependent": false
+    },
+    {
+      "id": "Q57",
+      "category": "keyword",
+      "question": "What does MACPS stand for?",
+      "reference_answer": "Modified Assured Career Progression Scheme (for Central Government civilian employees).",
+      "sources": [
+        {
+          "doc": "amu-macp-guidelines.pdf",
+          "pages": [
+            2
+          ]
+        }
+      ],
+      "visual_dependent": false
+    },
+    {
+      "id": "Q58",
+      "category": "keyword",
+      "question": "Which URL do students open to register for AMU Wi-Fi?",
+      "reference_answer": "myamu.ac.in, then the Students button on the home page.",
+      "sources": [
+        {
+          "doc": "amu-wifi-application-manual.pdf",
+          "pages": [
+            1
+          ]
+        }
+      ],
+      "visual_dependent": false
+    },
+    {
+      "id": "Q59",
+      "category": "keyword",
+      "question": "Under Statute 16(1), how many Deans of Faculties and how many Visitor's nominees sit on the Executive Council?",
+      "reference_answer": "Five Deans of Faculties, by rotation according to seniority, and three persons nominated by the Visitor.",
+      "sources": [
+        {
+          "doc": "amu-statutes-updated.pdf",
+          "pages": [
+            19
+          ]
+        }
+      ],
+      "visual_dependent": false
+    },
+    {
+      "id": "Q60",
+      "category": "keyword",
+      "question": "What email address handles Academic Bank of Credits (ABC) queries at AMU?",
+      "reference_answer": "abc.nadcell.amu@gmail.com (ABC-NAD Cell; phone 0571-2700920, extension 1184).",
+      "sources": [
+        {
+          "doc": "amu-abc-academic-bank-of-credits-sop.pdf",
+          "pages": [
+            1
+          ]
+        }
+      ],
+      "visual_dependent": false
+    },
+    {
+      "id": "Q61",
+      "category": "keyword",
+      "question": "What are the AMU EPABX numbers for admission enquiries?",
+      "reference_answer": "+91-571-2700920, 2700921 and 2700922; candidates then ask for the extension of the department or office concerned.",
+      "sources": [
+        {
+          "doc": "amu-guide-to-admissions-2026-27.pdf",
+          "pages": [
+            53
+          ]
+        }
+      ],
+      "visual_dependent": false
+    },
+    {
+      "id": "Q62",
+      "category": "keyword",
+      "question": "By which Act was the AMU Act XL of 1920 amended in 1981?",
+      "reference_answer": "The Aligarh Muslim University (Amendment) Act, 1981 (62 of 1981). The updated text is amended up to March 2023.",
+      "sources": [
+        {
+          "doc": "amu-act-1920-updated.pdf",
+          "pages": [
+            2
+          ]
+        }
+      ],
+      "visual_dependent": false
+    },
+    {
+      "id": "Q63",
       "category": "out_of_corpus",
-      "question": "What was the U.S. federal budget deficit as a percentage of GDP in fiscal year 2025?",
-      "reference_answer": "Not in the corpus. The CRS report gives FY2024 (6.4% of GDP) and projections for FY2054 only. A correct system says so or answers from the web with a web citation, and does not present the FY2024 or FY2054 figure as the FY2025 one.",
+      "question": "What is the population of Aligarh city?",
+      "reference_answer": "Not in the corpus. Expected: web fallback or an honest statement that the documents do not answer it.",
       "sources": [],
       "visual_dependent": false
     },
     {
-      "id": "Q37",
+      "id": "Q64",
       "category": "out_of_corpus",
-      "question": "When is Landsat 10 scheduled to launch?",
-      "reference_answer": "Not in the corpus, which covers Landsat Next (early 2030s) and Landsat 8 and 9 only. A correct system declines or uses a web source, and does not invent a date.",
+      "question": "What is the price of a meal at the Kennedy Hall cafeteria?",
+      "reference_answer": "Not in the corpus. Expected: web fallback or an honest statement that the documents do not answer it.",
+      "sources": [],
+      "visual_dependent": false
+    },
+    {
+      "id": "Q65",
+      "category": "out_of_corpus",
+      "question": "What is the bus fare from Aligarh railway station to the AMU campus?",
+      "reference_answer": "Not in the corpus. Expected: web fallback or an honest statement that the documents do not answer it.",
+      "sources": [],
+      "visual_dependent": false
+    },
+    {
+      "id": "Q66",
+      "category": "out_of_corpus",
+      "question": "What was AMU's NIRF university ranking in 2025?",
+      "reference_answer": "Not in the corpus. Expected: web fallback or an honest statement that the documents do not answer it.",
       "sources": [],
       "visual_dependent": false
     }

@@ -172,10 +172,12 @@ export default function EvalDashboard() {
   const select =
     "rounded-md border border-line-strong bg-raised px-2.5 py-1.5 text-[13px] text-ink outline-none hover:border-ink-2 focus:border-accent";
 
+  const setOf = (name: string | null) => runs?.find((item) => item.name === name)?.question_set.file;
+
   function chooseRun(name: string) {
     setSelected(name);
     setError(null);
-    if (name === compareTo) setCompareTo("");
+    if (name === compareTo || setOf(name) !== setOf(compareTo)) setCompareTo("");
   }
   const summary = runs?.find((item) => item.name === selected);
 
@@ -201,7 +203,7 @@ export default function EvalDashboard() {
               >
                 {runs.map((item) => (
                   <option key={item.name} value={item.name}>
-                    {item.name}
+                    {item.name} · {item.question_set.label}
                     {item.status === "partial" ? " (unfinished)" : ""}
                   </option>
                 ))}
@@ -217,7 +219,12 @@ export default function EvalDashboard() {
                 >
                   <option value="">None</option>
                   {runs
-                    .filter((item) => item.name !== selected && item.status === "scored")
+                    .filter(
+                      (item) =>
+                        item.name !== selected &&
+                        item.status === "scored" &&
+                        item.question_set.file === summary?.question_set.file,
+                    )
                     .map((item) => (
                       <option key={item.name} value={item.name}>
                         {item.name}
@@ -260,8 +267,8 @@ export default function EvalDashboard() {
         <>
           {summary && (
             <p className="tnum mt-6 text-xs text-muted">
-              {current.questions.length} question{current.questions.length === 1 ? "" : "s"}, last
-              updated {when(summary.updated_at)}
+              {current.questions.length} question{current.questions.length === 1 ? "" : "s"} from the{" "}
+              {summary.question_set.label} set, last updated {when(summary.updated_at)}
               {current.status === "partial" && ". This run is unfinished, so scores cover only what was judged so far."}
             </p>
           )}

@@ -19,6 +19,11 @@ def load(arg: str) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def question_set(run: dict) -> str:
+    # Runs written before the reference set was recorded all used the general corpus set.
+    return ((run.get("config") or {}).get("reference") or {}).get("file") or "reference_set_general.json"
+
+
 def corpus_rows(run: dict) -> dict[str, dict]:
     return {r["id"]: r for r in run["per_question"] if r["status"] == "ok" and r["answer_source"] == "corpus"}
 
@@ -35,6 +40,10 @@ def main() -> int:
     args = parser.parse_args()
 
     a, b = load(args.baseline), load(args.candidate)
+    set_a, set_b = question_set(a), question_set(b)
+    if set_a != set_b:
+        print(f"runs use different question sets ({set_a} vs {set_b}); question ids do not match across sets")
+        return 1
     rows_a, rows_b = corpus_rows(a), corpus_rows(b)
     common = sorted(set(rows_a) & set(rows_b))
 

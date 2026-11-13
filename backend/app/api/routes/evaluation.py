@@ -121,6 +121,15 @@ def _score_rows(name: str) -> list[dict]:
     return [row for row in _read_jsonl(RESULTS_DIR / f"{name}.scores.jsonl") if "id" in row]
 
 
+def _question_set(config: dict | None) -> dict:
+    # Runs written before the reference set was recorded all used the general corpus set.
+    reference = (config or {}).get("reference") or {}
+    file = reference.get("file") or "reference_set_general.json"
+    manifest = reference.get("corpus_manifest") or "data/corpus/manifest.csv"
+    label = "AMU corpus" if "amu_corpus" in manifest else "General corpus"
+    return {"file": file, "label": label}
+
+
 def _run_summary(name: str) -> dict:
     scored_path = RESULTS_DIR / f"{name}.scored.json"
     raw_path = RESULTS_DIR / f"{name}.raw.json"
@@ -136,6 +145,7 @@ def _run_summary(name: str) -> dict:
             "questions": (scored.get("split") or {}).get("questions", len(scored.get("per_question") or [])),
             "judge_model": scored.get("judge_model"),
             "preset": config.get("preset"),
+            "question_set": _question_set(config),
             "scores": {metric: overall.get(metric) for metric in METRICS},
             "corpus_coverage_percent": (scored.get("split") or {}).get("corpus_coverage_percent"),
         }
@@ -147,6 +157,7 @@ def _run_summary(name: str) -> dict:
         "questions": len(raw.get("questions") or []),
         "judge_model": None,
         "preset": (raw.get("config") or {}).get("preset"),
+        "question_set": _question_set(raw.get("config")),
         "scores": {metric: None for metric in METRICS},
         "corpus_coverage_percent": None,
     }
@@ -274,6 +285,7 @@ async def get_run(name: str) -> dict:
         "status": "scored" if scored else "partial",
         "judge_model": scored.get("judge_model"),
         "config": scored.get("config") or raw.get("config"),
+        "question_set": _question_set(scored.get("config") or raw.get("config")),
         "split": scored.get("split"),
         "aggregate": scored.get("aggregate"),
         "judge_usage": scored.get("judge_usage"),

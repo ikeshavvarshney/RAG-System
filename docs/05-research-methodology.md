@@ -51,7 +51,7 @@ These are reported alongside the quality metrics for each ablation configuration
 
 ### Reference Question-Answer Set
 
-A hand-constructed set of 30-50 question-answer pairs drawn from the corpus. Each entry records the question, a reference answer, the source documents and pages containing the answer, a category label, and whether the question depends on tabular or graphical content.
+A hand-constructed set of question-answer pairs drawn from the corpus: 37 for the general corpus (`data/eval/reference_set_general.json`) and 66 for the AMU corpus (`data/eval/reference_set.json`). Each entry records the question, a reference answer, the source documents and pages containing the answer, a category label, and whether the question depends on tabular or graphical content.
 
 Reference answers are written from the source documents directly, never from system output. Evaluating a system against answers it produced would measure only self-consistency.
 
@@ -175,7 +175,7 @@ Each of the following bounds what the reported results support.
 
 **Single corpus, single domain.** Results are conditioned on one mixed general-domain corpus of 20-50 documents. Both findings may differ on specialised, longer, or differently-structured document collections. RQ1's outcome in particular is expected to be corpus-dependent, since the value of sparse retrieval depends on how often queries contain exact lexical matches.
 
-**Question set size.** 30-50 questions is small for detecting modest effects. Differences of a few percentage points in aggregate metrics should not be over-interpreted; per-category breakdowns are reported alongside aggregates for this reason.
+**Question set size.** 37 to 66 questions is small for detecting modest effects; at this size a change of 2-3 points is within noise. Differences of a few percentage points in aggregate metrics should not be over-interpreted; per-category breakdowns are reported alongside aggregates for this reason.
 
 **Model-as-judge measurement noise.** RAGAS metrics are produced by a language model evaluating outputs. This introduces variance absent from exact-match metrics, and may correlate with properties of the answers being judged. Two measures reduce but do not eliminate the concern: the judge is drawn from a different model family than the generator, avoiding self-preference bias; and the baseline is run three times to quantify the residual variance.
 

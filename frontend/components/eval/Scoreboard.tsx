@@ -122,6 +122,7 @@ export function RunFacts({ run }: { run: RunDetail }) {
   const usage = run.judge_usage;
   const effective = run.config?.effective ?? {};
   const facts: [string, string][] = [
+    ["Questions", run.question_set.label],
     ["Judge model", run.judge_model ?? "not scored yet"],
     ["Preset", run.config?.preset ?? "full pipeline"],
   ];
