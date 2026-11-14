@@ -12,5 +12,10 @@ Move embeddings to a local model and six small query tasks to one fine-tuned Qwe
 | 6 | [Evaluation](06-evaluation.md) | Eval runs, baseline, pass criteria, risks |
 | 7 | [Serving](07-serving.md) | HF Space with llama.cpp, backend switch |
 | 8 | [Work plan](08-work-plan.md) | Order of work, status, setup checklist |
+| 9 | [Data report](09-data-report.md) | What distillation produced (main run v7 plus extra sources), the final dataset, known issues |
 
-Notebooks: [`notebooks/data-generation.ipynb`](notebooks/data-generation.ipynb) builds the whole training set on Kaggle, using copies of the backend's stage prompts. Input comes from `backend/scripts/export_chunks.py` (written to the git-ignored `data/kaggle-input/`).
+Notebooks, all for Kaggle:
+
+- [`notebooks/data-generation.ipynb`](notebooks/data-generation.ipynb) builds the whole training set, using copies of the backend's stage prompts. Input comes from `backend/scripts/export_chunks.py` (written to the git-ignored `data/kaggle-input/`).
+- [`notebooks/extra-sources.ipynb`](notebooks/extra-sources.ipynb) adds WildGuardMix and TopiOCQA without rerunning the main notebook.
+- [`notebooks/training.ipynb`](notebooks/training.ipynb) trains the LoRA, scores the held-out tests and exports GGUF files.

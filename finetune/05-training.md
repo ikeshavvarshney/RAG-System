@@ -59,6 +59,19 @@ One model, six tasks, told apart by a task tag. Short prompts; outputs keep the 
 | `decomposition` | `question`, `max_count` (4) | `{"sub_questions": [...]}` |
 | `web_rewrite` | `question`, `excerpts`, optional `missing` | One line, at most 20 words |
 
+## Notebook
+
+[`notebooks/training.ipynb`](notebooks/training.ipynb), input: a private Kaggle dataset with `train.jsonl`, `val.jsonl` and `test.jsonl` (current: `data/final/`, 17,033 train and 1,890 val rows, about 2,130 steps).
+
+| Cell | Work |
+|---|---|
+| Data | Finds the files under `/kaggle/input`; `TEST_MODE` uses 400 train rows for a 30-minute check |
+| Model | Unsloth Qwen3-1.7B in 16-bit, LoRA as above |
+| Format | Qwen3 chat template, thinking off; rows over 1,024 tokens dropped; loss on the assistant reply only |
+| Train | Settings above; best checkpoint by validation loss |
+| Test | Test rows plus validation rows for greeting and history, parsed as the app parses them; prints parse rate, label accuracy, guardrail F1, NotInject blocks, unchanged history kept; writes `predictions.jsonl` |
+| Export | `lora/` adapter and `gguf/` Q4_K_M and Q8_0 |
+
 ## Kaggle
 
 Kaggle over Colab for reliability (both give a T4): a known 30 GPU hours per week, runs with the browser closed, output kept with the notebook version.

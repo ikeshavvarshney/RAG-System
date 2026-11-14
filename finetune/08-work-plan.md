@@ -6,9 +6,9 @@
 |---|---|---|---|---|
 | 1 | Baseline eval on the AMU set | | | Done 2026-11-14 |
 | 2 | Embedding swap: re-embed, eval run, recalibrate thresholds ([2](02-embeddings.md)) | Claude code, you run | about 1 day | To do |
-| 3 | Chunk export script and all-in-one Kaggle data-generation notebook | Claude | | Done (dry-run tested; not yet run on Kaggle) |
-| 4 | Upload `finetune/data/kaggle-input/`, run the notebook (3-5 h), agreement check ([4](04-data-generation.md)) | You run, Claude reviews | 1 day | Chunks exported 2026-11-14 |
-| 5 | Training on Kaggle, check pass criteria ([5](05-training.md), [6](06-evaluation.md)) | Claude notebook, you run | about half a day | To do |
+| 3 | Chunk export script and all-in-one Kaggle data-generation notebook | Claude | | Done |
+| 4 | Run the data-generation notebook ([4](04-data-generation.md)) | You run, Claude reviews | 1 day | Done 2026-11-14: main run v7 plus extra sources v3 (WildGuardMix, TopiOCQA), merged into `data/final/`: 17,033 train, 1,890 val, 659 test ([9](09-data-report.md)); agreement check skipped |
+| 5 | Training on Kaggle, check pass criteria ([5](05-training.md), [6](06-evaluation.md)) | Claude notebook, you run | about half a day | Notebook ready, not yet run |
 | 6 | HF Space and per-stage backend switch ([7](07-serving.md)) | Claude code, you create the Space | about half a day | To do |
 | 7 | Eval run with the fine-tuned model | You run | about 1 day (judge budget) | To do |
 
