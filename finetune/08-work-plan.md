@@ -1,0 +1,24 @@
+# 8. Work Plan
+
+## Order of work
+
+| # | Step | Who | Time | Status |
+|---|---|---|---|---|
+| 1 | Baseline eval on the AMU set | | | Done 2026-11-14 |
+| 2 | Embedding swap: re-embed, eval run, recalibrate thresholds ([2](02-embeddings.md)) | Claude code, you run | about 1 day | To do |
+| 3 | Chunk export script and all-in-one Kaggle data-generation notebook | Claude | | Done (dry-run tested; not yet run on Kaggle) |
+| 4 | Upload `finetune/data/kaggle-input/`, run the notebook (3-5 h), agreement check ([4](04-data-generation.md)) | You run, Claude reviews | 1 day | Chunks exported 2026-11-14 |
+| 5 | Training on Kaggle, check pass criteria ([5](05-training.md), [6](06-evaluation.md)) | Claude notebook, you run | about half a day | To do |
+| 6 | HF Space and per-stage backend switch ([7](07-serving.md)) | Claude code, you create the Space | about half a day | To do |
+| 7 | Eval run with the fine-tuned model | You run | about 1 day (judge budget) | To do |
+
+Keep retrieval fixes from the baseline report out of the gap between steps 2 and 7, or their effect mixes with the fine-tune's.
+
+## Accounts and setup (you)
+
+- [ ] Hugging Face account and write token
+- [ ] Accept the AI2 form for `allenai/wildguardmix`
+- [ ] Kaggle account phone-verified (needed for GPU and internet)
+- [ ] Kaggle secret `HF_TOKEN` (for the gated WildGuardMix and pushing the model)
+- [ ] Kaggle private dataset from `finetune/data/kaggle-input/` (named e.g. `rag-finetune-input`)
+- [ ] Groq: keep data generation and eval runs on different days (shared daily budget)
