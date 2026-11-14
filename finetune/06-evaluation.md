@@ -6,7 +6,7 @@
 |---|---|---|
 | `baseline-amu` | Done 2026-11-14 | All Gemini, the reference |
 | After the embedding swap | To do | Recalibrate thresholds; measure the embeddings alone |
-| After the fine-tune | To do | Measure the fine-tuned model against the previous run |
+| After the fine-tune | To do (held-out task scores done: [10](10-training-report.md)) | Measure the fine-tuned model against the previous run |
 
 Each change gets its own run so its effect is not mixed with another. Each run costs about 1.45M Groq judge tokens: with six free keys, at most one run per day, and not on the same day as other Groq use.
 

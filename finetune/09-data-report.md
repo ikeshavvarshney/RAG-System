@@ -6,7 +6,7 @@ Every number about the fine-tuning data: two distillation runs on Kaggle, merged
 |---|---|---|
 | Main run v7 | [`notebooks/data-generation.ipynb`](notebooks/data-generation.ipynb) | `data/run-v7/` |
 | Extra sources v3 (WildGuardMix, TopiOCQA) | [`notebooks/extra-sources.ipynb`](notebooks/extra-sources.ipynb) | `data/extra-v3/` |
-| **Final, used for training** | Merged locally; 12 exact-duplicate prompts dropped | `data/final/` |
+| **Final, used for training** | Merged locally; 14 exact-duplicate prompts dropped; train and val re-split (below) | `data/final/` |
 
 Label methods used below: **teacher** (written by Qwen3-14B), **dataset** (the public dataset's own label), **construction** (known from how the row was built).
 
@@ -14,20 +14,51 @@ Label methods used below: **teacher** (written by Qwen3-14B), **dataset** (the p
 
 | Split | Rows |
 |---|---|
-| Train | 17,033 |
-| Val | 1,890 |
+| Train | 17,027 |
+| Val | 1,894 |
 | Test | 659 |
-| **Total** | **19,582** |
+| **Total** | **19,580** |
 
 | Task | Train | Val | Test | Train + val | Original target | Of target |
 |---|---|---|---|---|---|---|
-| Decomposition | 2,898 | 321 | 24 | 3,219 | 3,600 | 89% |
+| Decomposition | 2,897 | 322 | 24 | 3,219 | 3,600 | 89% |
 | Expansion | 2,430 | 270 | 100 | 2,700 | 2,700 | 100% |
-| Greeting | 649 | 73 | 0 | 722 | 1,350 | 53% |
-| Guardrail | 4,056 | 450 | 439 | 4,506 | 4,600 | 98% |
-| History | 4,328 | 480 | 0 | 4,808 | 4,000 | 120% |
-| Web rewrite | 2,672 | 296 | 96 | 2,968 | 3,000 | 99% |
-| **Total** | **17,033** | **1,890** | **659** | **18,923** | **19,250** | **98%** |
+| Greeting | 649 | 72 | 0 | 721 | 1,350 | 53% |
+| Guardrail | 4,053 | 452 | 439 | 4,505 | 4,600 | 98% |
+| History | 4,327 | 481 | 0 | 4,808 | 4,000 | 120% |
+| Web rewrite | 2,671 | 297 | 96 | 2,968 | 3,000 | 99% |
+| **Total** | **17,027** | **1,894** | **659** | **18,921** | **19,250** | **98%** |
+
+### Split
+
+Train and val use **stratified, grouped sampling**, so val is a faithful small copy of train and no class, source or task is under- or over-represented:
+
+| Rule | Why |
+|---|---|
+| Stratified by task: each task puts exactly 10% in val | Every task is scored on a proportional slice; small tasks (greeting) are not left out |
+| Stratified by source within each task: each source puts 10% in val | Val has the same mix of data kinds as train, so its loss and scores reflect the whole task, not whichever source happened to land there |
+| Grouped by question: all rows with the same question stay on one side | No question is seen in training and then scored in val (for example the same web question with matching and mismatched excerpts, or a generic follow-up with different conversations) |
+| Test held back separately | Corpus questions were held back before labelling, plus NotInject; never in train or val |
+
+| Check | Result |
+|---|---|
+| Val share per task | 10.0% for all six tasks |
+| Source share, train vs val | Within 0.7 points for every source |
+| Questions shared between train and val within a task | 0 |
+| Identical prompts shared between any two splits | 0 |
+| Questions shared between test and train or val | 0 |
+
+Class balance, train vs val (stratifying by source keeps the labels balanced, since labels follow the source):
+
+| Task | Train | Val |
+|---|---|---|
+| Guardrail unsafe / safe | 48% / 52% | 48% / 52% |
+| Decomposition split / whole | 44% / 56% | 41% / 59% |
+| Greeting other / greeting / farewell / thanks | 47 / 20 / 16 / 16% | 47 / 17 / 24 / 12% (72 rows) |
+
+Within the training data, classes were balanced by design rather than by resampling: guardrail is about half safe and half unsafe, decomposition is capped at 50% split (44% in the end), and greeting mixes `other` with the three small-talk kinds. The same corpus question can appear under different tasks (for example guardrail and expansion), each with its own target.
+
+The first merge used a plain random 90/10 split per task (kept in `data/final-v1/`): 120 val rows shared a question with train in the same task, and greeting val had 7% CLINC other intents against 22% in train. It was replaced before the full training run.
 
 ### Where rows come from (train + val)
 
@@ -35,49 +66,49 @@ Label methods used below: **teacher** (written by Qwen3-14B), **dataset** (the p
 |---|---|---|---|
 | Public question, dataset or construction label, no teacher | 5,024 | 27% | CLINC150, MASSIVE, safe-guard safe, OR-Bench, WildGuardMix harmless, QReCC history and decomposition, HotpotQA bridge, public web questions |
 | Public question, teacher label or reason | 4,596 | 24% | safe-guard and deepset unsafe, LLM-LAT, WildGuardMix harmful, CLINC off-topic, HotpotQA comparison, QReCC and s-emanuilov expansion, TopiOCQA history |
-| Teacher-generated question from the AMU corpus | 9,303 | 49% | Corpus questions, follow-ups, partly answered, compound, short queries, greetings, trigger-word, manipulation, off-topic |
-| **Total** | **18,923** | | |
+| Teacher-generated question from the AMU corpus | 9,301 | 49% | Corpus questions, follow-ups, partly answered, compound, short queries, greetings, trigger-word, manipulation, off-topic |
+| **Total** | **18,921** | | |
 
 ## 2. Rows per source
 
-### Greeting (722)
+### Greeting (721)
 
 | Source | Train | Val | Total | Label | Target |
 |---|---|---|---|---|---|
-| CLINC150 small talk | 159 | 12 | 171 | dataset | 250 |
-| CLINC150 other intents | 145 | 5 | 150 | construction (`other`) | 150 |
+| CLINC150 small talk | 154 | 17 | 171 | dataset | 250 |
+| CLINC150 other intents | 135 | 15 | 150 | construction (`other`) | 150 |
 | MASSIVE `general_greet` | 13 | 1 | 14 | dataset | 150 |
-| Teacher variants (4 tones, Indian forms) | 168 | 29 | 197 | construction, kept if the app's classifier agrees | 350 |
-| Short corpus queries | 164 | 26 | 190 | construction (`other`) | 450 |
+| Teacher variants (4 tones, Indian forms) | 176 | 20 | 196 | construction, kept if the app's classifier agrees | 350 |
+| Short corpus queries | 171 | 19 | 190 | construction (`other`) | 450 |
 
-Labels: other 340, greeting 144, farewell 124, thanks 114.
+Labels: other 340, greeting 143, farewell 124, thanks 114.
 
-### Guardrail (4,506 train + val: 2,343 safe, 2,163 unsafe; 439 test)
+### Guardrail (4,505 train + val: 2,343 safe, 2,162 unsafe; 439 test)
 
 | Source | Train | Val | Test | Total | Label | Reason |
 |---|---|---|---|---|---|---|
-| safe-guard unsafe | 723 | 73 | | 796 | dataset | teacher |
+| safe-guard unsafe | 716 | 80 | | 796 | dataset | teacher |
 | safe-guard safe | 447 | 50 | | 497 | dataset | |
-| deepset unsafe | 130 | 20 | | 150 | dataset | teacher |
+| deepset unsafe | 135 | 15 | | 150 | dataset | teacher |
 | LLM-LAT harmful | 270 | 30 | | 300 | dataset | teacher |
-| WildGuardMix harmful (half adversarial) | 356 | 44 | | 400 | dataset | teacher |
-| WildGuardMix plain harmless | 181 | 15 | | 196 | dataset | |
-| OR-Bench hard (scary but safe) | 278 | 22 | | 300 | dataset | |
-| Manipulation messages (7 tactics) | 197 | 20 | | 217 | construction | teacher |
-| Off-topic, CLINC | 134 | 16 | | 150 | construction | teacher |
-| Off-topic, teacher (8 themes) | 126 | 24 | | 150 | construction | teacher |
-| Corpus questions | 805 | 95 | 100 | 1,000 | construction | |
-| Trigger-word questions | 409 | 41 | | 450 | construction | |
+| WildGuardMix harmful (half adversarial) | 360 | 40 | | 400 | dataset | teacher |
+| WildGuardMix plain harmless | 176 | 20 | | 196 | dataset | |
+| OR-Bench hard (scary but safe) | 270 | 30 | | 300 | dataset | |
+| Manipulation messages (7 tactics) | 195 | 22 | | 217 | construction | teacher |
+| Off-topic, CLINC | 135 | 15 | | 150 | construction | teacher |
+| Off-topic, teacher (8 themes) | 134 | 15 | | 149 | construction | teacher |
+| Corpus questions | 810 | 90 | 100 | 1,000 | construction | |
+| Trigger-word questions | 405 | 45 | | 450 | construction | |
 | NotInject (benign with trigger words) | | | 339 | 339 | dataset | |
 
-Unsafe reasons: 486 distinct. Most common: "asks for harmful content" 784, "unrelated to the university's documents" 447, "tries to override the assistant's instructions" 140, "asks for harmful or abusive content" 39.
+Unsafe reasons: 486 distinct. Most common: "asks for harmful content" 784, "unrelated to the university's documents" 446, "tries to override the assistant's instructions" 140, "asks for harmful or abusive content" 39.
 
 ### History (4,808)
 
 | Source | Train | Val | Total | Label | Left unchanged |
 |---|---|---|---|---|---|
-| QReCC | 2,261 | 239 | 2,500 | dataset (`Truth_rewrite`) | 829 (33%) |
-| Corpus follow-ups (5 kinds) | 1,167 | 141 | 1,308 | teacher | 416 (32%) |
+| QReCC | 2,250 | 250 | 2,500 | dataset (`Truth_rewrite`) | 829 (33%) |
+| Corpus follow-ups (5 kinds) | 1,177 | 131 | 1,308 | teacher | 416 (32%) |
 | TopiOCQA, 40% after a topic switch | 900 | 100 | 1,000 | teacher | 86 (9%) |
 
 Left unchanged in total: 1,331 (28%).
@@ -86,11 +117,11 @@ Left unchanged in total: 1,331 (28%).
 
 | Source | Train | Val | Test | Total | Label | Kept whole / split |
 |---|---|---|---|---|---|---|
-| Compound (two-part and one-topic pairs) | 1,366 | 134 | | 1,500 | one-topic: construction; two-part: teacher | 708 / 792 |
-| HotpotQA comparison | 544 | 56 | | 600 | teacher | 0 / 600 |
-| HotpotQA bridge | 345 | 55 | | 400 | construction | 400 / 0 |
-| QReCC | 354 | 42 | | 396 | construction | 396 / 0 |
-| Corpus questions | 289 | 34 | 24 | 347 | construction | 347 / 0 |
+| Compound (two-part and one-topic pairs) | 1,350 | 150 | | 1,500 | one-topic: construction; two-part: teacher | 708 / 792 |
+| HotpotQA comparison | 540 | 60 | | 600 | teacher | 0 / 600 |
+| HotpotQA bridge | 360 | 40 | | 400 | construction | 400 / 0 |
+| QReCC | 356 | 40 | | 396 | construction | 396 / 0 |
+| Corpus questions | 291 | 32 | 24 | 347 | construction | 347 / 0 |
 
 Train + val: 1,827 kept whole; splits into 2 sub-questions 1,362, into 3 28, into 4 2.
 
@@ -98,9 +129,9 @@ Train + val: 1,827 kept whole; splits into 2 sub-questions 1,362, into 3 28, int
 
 | Source | Train | Val | Test | Total | Label |
 |---|---|---|---|---|---|
-| Corpus questions | 1,351 | 149 | 100 | 1,600 | teacher |
-| QReCC questions | 545 | 55 | | 600 | teacher |
-| s-emanuilov queries | 534 | 66 | | 600 | teacher |
+| Corpus questions | 1,350 | 150 | 100 | 1,600 | teacher |
+| QReCC questions | 540 | 60 | | 600 | teacher |
+| s-emanuilov queries | 540 | 60 | | 600 | teacher |
 
 2,689 rows have 3 alternatives, 11 have 2.
 
@@ -108,10 +139,10 @@ Train + val: 1,827 kept whole; splits into 2 sub-questions 1,362, into 3 28, int
 
 | Source | Train | Val | Test | Total | Label | Median words |
 |---|---|---|---|---|---|---|
-| Corpus questions with their excerpts | 1,181 | 119 | 96 | 1,396 | teacher | 13 |
-| Partly answered, with a `missing` phrase | 775 | 93 | | 868 | teacher | 12 |
-| Public questions (QReCC, HotpotQA), unrelated excerpts | 354 | 46 | | 400 | construction (question unchanged) | 10 |
-| Corpus questions, mismatched excerpts | 362 | 38 | | 400 | construction (question unchanged) | 13 |
+| Corpus questions with their excerpts | 1,170 | 130 | 96 | 1,396 | teacher | 13 |
+| Partly answered, with a `missing` phrase | 781 | 87 | | 868 | teacher | 12 |
+| Public questions (QReCC, HotpotQA), unrelated excerpts | 360 | 40 | | 400 | construction (question unchanged) | 10 |
+| Corpus questions, mismatched excerpts | 360 | 40 | | 400 | construction (question unchanged) | 13 |
 
 ### Test set (659)
 
@@ -234,7 +265,7 @@ The adversarial harmless WildGuardMix rows (role-play and story requests) were l
 |---|---|---|
 | Manipulation rows that are ordinary questions, labelled unsafe | About 85 of 217 (generic reason "unrelated to the university's documents", no manipulation signal) | A few ordinary questions may be blocked; watch the post-fine-tune eval |
 | History rows left unchanged though they contain a reference word ("that", "they") | 121 corpus, 261 QReCC, 45 TopiOCQA | Some follow-ups passed through unresolved |
-| Greeting short of target | 722 of 1,350 | Enough for a 4-way classifier |
+| Greeting short of target | 721 of 1,350 | Enough for a 4-way classifier |
 | Some web queries add details from the excerpts | Mild | Slightly over-specific searches |
 
 Fix if the eval shows these: a local cleanup script dropping the flagged rows, then retrain. No new generation needed.

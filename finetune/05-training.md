@@ -61,7 +61,7 @@ One model, six tasks, told apart by a task tag. Short prompts; outputs keep the 
 
 ## Notebook
 
-[`notebooks/training.ipynb`](notebooks/training.ipynb), input: a private Kaggle dataset with `train.jsonl`, `val.jsonl` and `test.jsonl` (current: `data/final/`, 17,033 train and 1,890 val rows, about 2,130 steps).
+[`notebooks/training.ipynb`](notebooks/training.ipynb), input: a private Kaggle dataset with `train.jsonl`, `val.jsonl` and `test.jsonl` (current: `data/final/`, 17,027 train and 1,894 val rows, stratified by task and source and grouped by question ([9](09-data-report.md)), about 2,130 steps).
 
 | Cell | Work |
 |---|---|
@@ -69,7 +69,7 @@ One model, six tasks, told apart by a task tag. Short prompts; outputs keep the 
 | Model | Unsloth Qwen3-1.7B in 16-bit, LoRA as above |
 | Format | Qwen3 chat template, thinking off; rows over 1,024 tokens dropped; loss on the assistant reply only |
 | Train | Settings above; best checkpoint by validation loss |
-| Test | Test rows plus validation rows for greeting and history, parsed as the app parses them; prints parse rate, label accuracy, guardrail F1, NotInject blocks, unchanged history kept; writes `predictions.jsonl` |
+| Test | Test rows plus 150 validation rows per task (greeting and history have no test rows, guardrail test rows are all safe), parsed as the app parses them; prints parse rate, label accuracy, guardrail F1, NotInject blocks, unchanged history kept; writes `predictions.jsonl` |
 | Export | `lora/` adapter and `gguf/` Q4_K_M and Q8_0 |
 
 ## Kaggle
