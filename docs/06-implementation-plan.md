@@ -143,6 +143,18 @@ This is the week the project's research contribution is produced. Three elements
 
 The sequencing within the week is fixed: establish baseline, resolve defects, re-establish baseline, then run both ablations against the final pipeline. Any behavioural change invalidates results collected before it, and a five-configuration sweep is too expensive to repeat.
 
+**Status (AMU demonstration corpus):** a RAGAS baseline was established on 2026-11-14 over the 66-question AMU set (run `baseline-amu`, all model calls on Gemini `gemini-3.5-flash-lite`, Groq `openai/gpt-oss-120b` judge). All 66 questions ran without errors; 62 were scored and the 4 out-of-corpus questions are reported by outcome.
+
+| Scope | n | Faithfulness | Answer relevancy | Context precision | Context recall |
+|---|---|---|---|---|---|
+| Overall | 62 | 0.84 | 0.73 | 0.63 | 0.90 |
+| Single-hop | 30 | 0.83 | 0.72 | 0.58 | 0.83 |
+| Table / chart | 13 | 0.92 | 0.82 | 0.89 | 1.00 |
+| Multi-hop | 12 | 0.78 | 0.60 | 0.41 | 0.89 |
+| Keyword | 7 | 0.82 | 0.85 | 0.79 | 1.00 |
+
+56 answers came from the corpus alone and 6 also used web results. Of the 4 out-of-corpus questions, 3 fell back to web search and 1 was declined. Retrieval usually finds the needed material (recall 0.90) but passes too many extra chunks (precision 0.63, lowest on multi-hop). Eight questions scored 0 on faithfulness: five were refusals because retrieval missed the answering section or returned the other year's admission guide (Q06, Q25, Q28, Q34, Q45), two were refusals although the answer was in the context (Q17, Q52), and one was a judge error on a correct answer (Q58). Q09 and Q18 were answered from a different AMU document or section that gives a conflicting value. The run used the earlier sufficiency cut-off of 0.78 (now 0.75, D-50), which changes the path of only Q10 and Q64. Scoring took about 1.45M judge tokens, roughly the daily free Groq budget of six keys. The full report, with per-question results and the failure analysis, is in [eval/baseline-amu-report.md](../eval/baseline-amu-report.md).
+
 ---
 
 ### Week 8. Paper, Demonstration, and Buffer
