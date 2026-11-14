@@ -343,6 +343,10 @@ async def run_question(q: dict) -> dict:
                 "reranked": bool(result.reranked or any(s.reranked for s in subs)),
                 "expanded_queries": result.expanded_queries or [e for s in subs for e in s.expanded_queries],
                 "sub_questions": len(subs),
+                "sufficiency": [
+                    {"sufficient": s.sufficient, "partial": s.partial, "method": s.method, "top_dense": s.scores.top_dense}
+                    for s in ([result.sufficiency] if result.sufficiency else [sub.sufficiency for sub in subs])
+                ],
             },
         )
     finally:
