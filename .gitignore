@@ -53,3 +53,6 @@ eval/results/
 
 DESIGN.md
 PRODUCT.md
+
+# Fine-tuning data exports (corpus text and generated datasets)
+finetune/data/
