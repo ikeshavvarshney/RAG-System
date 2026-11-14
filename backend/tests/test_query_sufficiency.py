@@ -69,7 +69,7 @@ def test_session_upload_can_still_be_judged_insufficient(fake_llm):
 
 
 def test_default_low_threshold_leaves_a_0_80_score_to_the_llm():
-    assert type(settings).model_fields["SUFFICIENCY_LOW_THRESHOLD"].default == 0.78
+    assert type(settings).model_fields["SUFFICIENCY_LOW_THRESHOLD"].default == 0.75
 
 
 def test_no_candidates_is_insufficient_without_an_llm_call(fake_llm):

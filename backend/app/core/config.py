@@ -61,8 +61,8 @@ class Settings(BaseSettings):
     HISTORY_IDLE_HOURS: float = 24.0
     CACHE_PATH: str = "./data/answer_cache"
     # A hit bypasses the whole pipeline, so err high: a miss only costs a retrieval.
-    # Real pairs: paraphrases 0.976-0.989, same-topic-different-question 0.93, unrelated 0.81.
-    CACHE_SIMILARITY_THRESHOLD: float = Field(default=0.96, ge=0.0, le=1.0)
+    # AMU pairs (eval/calibrate_cache.py): different questions up to 0.966, close paraphrases 0.978-0.981.
+    CACHE_SIMILARITY_THRESHOLD: float = Field(default=0.975, ge=0.0, le=1.0)
 
     #--- Decomposition (Week 5) ---
     DECOMPOSITION_ENABLED: bool = True
@@ -82,13 +82,12 @@ class Settings(BaseSettings):
 
     #--- Sufficiency (Week 5) ---
     # Gated on the best dense cosine similarity, since RRF scores carry no absolute relevance and BM25 is unbounded.
-    # Calibrated on 24 real-corpus questions: in-corpus 0.847-0.904, out-of-corpus 0.758-0.888 (adjacent topics reach 0.89).
-    # A false auto-pass skips web search on a miss, which costs more than an extra LLM call, so HIGH sits above every
-    # out-of-corpus score seen; LOW stays under the weakest in-corpus hit. A grey zone with no LLM verdict leans insufficient.
-    # LOW was 0.82 until answerable questions scored 0.819 (a DOCX table) and 0.801 (a broad question about one document)
-    # and were sent to web search unread; clearly out-of-corpus questions score 0.75-0.76.
+    # Calibrated on the 66-question AMU eval set (run baseline-amu): answerable 0.760-0.925, out-of-corpus 0.761-0.841,
+    # model said insufficient up to 0.869. A false auto-pass skips web search on a miss, which costs more than an extra
+    # LLM call, so HIGH sits above every insufficient score seen; LOW stays under the weakest answerable question.
+    # In one domain the two groups overlap, so the model verdict decides almost everything.
     SUFFICIENCY_HIGH_THRESHOLD: float = Field(default=0.90, ge=0.0, le=1.0)
-    SUFFICIENCY_LOW_THRESHOLD: float = Field(default=0.78, ge=0.0, le=1.0)
+    SUFFICIENCY_LOW_THRESHOLD: float = Field(default=0.75, ge=0.0, le=1.0)
     SUFFICIENCY_LLM_ENABLED: bool = True
     SUFFICIENCY_LLM_MODEL: str = "gemini-3.5-flash-lite"
     SUFFICIENCY_LLM_TOP_K: int = Field(default=5, ge=1)
