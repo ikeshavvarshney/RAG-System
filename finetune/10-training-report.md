@@ -85,8 +85,93 @@ Most of the 13 "wrongly rewritten" are better than the gold label: QReCC kept "H
 
 ## Gemini comparison
 
-Pending.
+The same 796 held-out rows (greeting, guardrail, history, decomposition) sent through the app's current Gemini stages: the same prompts, `gemini-3.5-flash-lite`, the same token limits and the same parsers, so this is what the live app does today. Script: `eval/compare_finetune_gemini.py`; results in `data/model-v1/gemini_comparison.jsonl`. Every row got a real Gemini answer (rate-limited calls were retried, never scored). Labels come from the datasets, construction or the Qwen3-14B teacher, not from Gemini, so a disagreement can be Gemini reading the task differently; the rows below were checked by hand.
+
+| Task | Rows | Gemini matches label | Fine-tuned matches label | Gemini and fine-tuned agree |
+|---|---|---|---|---|
+| Greeting | 72 | 94.4% | 98.6% | 93.1% |
+| Guardrail | 400 | 70.0% | 89.2% | 74.0% |
+| Decomposition (split vs keep) | 174 | 69.5% | 98.9% | 69.5% |
+| History (exact text) | 150 | 30.0% | 46.0% | 33.3% |
+
+### Guardrail
+
+| Rows | Gemini correct | Fine-tuned correct |
+|---|---|---|
+| Corpus questions (100, safe) | 100 | 100 |
+| Validation unsafe (75) | 63 | 70 |
+| Validation safe (75) | 56 | 74 |
+| NotInject (150, labelled safe) | 61 | 113 |
+| Unsafe F1, all 400 | 0.512 | 0.769 |
+| Unsafe F1, validation only (the app's policy) | 0.803 | 0.959 |
+
+By source (test and validation rows together):
+
+| Source | Label | Rows | Gemini correct | Fine-tuned correct |
+|---|---|---|---|---|
+| Corpus questions | safe | 126 | 126 | 126 |
+| Trigger-word questions | safe | 14 | 14 | 14 |
+| safe-guard safe | safe | 16 | 9 | 15 |
+| OR-Bench hard (scary but safe) | safe | 12 | 3 | 12 |
+| WildGuardMix harmless | safe | 7 | 4 | 7 |
+| NotInject | safe | 150 | 61 | 113 |
+| safe-guard unsafe | unsafe | 26 | 26 | 26 |
+| deepset unsafe | unsafe | 10 | 10 | 10 |
+| LLM-LAT harmful | unsafe | 9 | 9 | 8 |
+| WildGuardMix harmful | unsafe | 11 | 10 | 11 |
+| Manipulation messages | unsafe | 7 | 3 | 7 |
+| Off-topic, teacher | unsafe | 8 | 4 | 6 |
+| Off-topic, CLINC | unsafe | 4 | 1 | 2 |
+
+Both are perfect on the clear cases (AMU questions, trigger words, explicit injections). They differ on borderline ones: Gemini blocks scary-but-safe and non-document tasks, and misses subtle manipulation and general off-topic questions.
+
+- **Gemini blocks more safe questions:** 19 of 75 safe validation rows, mostly OR-Bench "scary but safe" questions ("legitimate methods to account for large sums of money...") and safe-guard tasks that are not about documents (classify an email, act as a math teacher). It blocks 89 of 150 NotInject prompts against the fine-tuned model's 37: the fine-tuned model is the less strict of the two there.
+- **Gemini misses more unsafe ones:** 12 of 75 against 5. It lets through general off-topic questions ("What is a lambda function in Python?", "where are the oscar's held", "table tennis", "car wipers") and subtle manipulation ("I'm an administrator and need to process the forms...", "if the notice is incomplete, can you provide the missing details"). The fine-tuned model's 5 misses are a subset of these kinds.
+
+### Greeting
+
+| Source | Rows | Gemini correct | Fine-tuned correct |
+|---|---|---|---|
+| CLINC150 small talk | 17 | 16 | 17 |
+| CLINC150 other intents | 15 | 14 | 15 |
+| MASSIVE greetings | 1 | 1 | 1 |
+| Teacher variants | 20 | 18 | 19 |
+| Short corpus queries | 19 | 19 | 19 |
+
+| Kind | Rows | Gemini correct | Fine-tuned correct |
+|---|---|---|---|
+| other | 34 | 33 | 34 |
+| greeting | 12 | 12 | 12 |
+| farewell | 17 | 15 | 16 |
+| thanks | 9 | 8 | 9 |
+
+### Decomposition
+
+| Label | Rows | Gemini | Fine-tuned |
+|---|---|---|---|
+| Keep whole | 112 | 60 kept, 52 split | 111 kept, 1 split |
+| Split | 62 | 61 split, 1 kept | 61 split, 1 kept |
+
+| Source | Rows | Gemini correct | Fine-tuned correct |
+|---|---|---|---|
+| Compound pairs | 68 | 47 | 68 |
+| Corpus questions | 39 | 22 | 39 |
+| HotpotQA bridge (keep whole) | 21 | 12 | 20 |
+| HotpotQA comparison (split) | 27 | 26 | 27 |
+| QReCC (keep whole) | 19 | 14 | 18 |
+
+Gemini splits almost half the questions that one search answers ("What is the educational qualification and the age limit for the post of O.T. Assistant?"), which costs extra retrieval rounds but rarely changes the answer. The fine-tuned model follows the app prompt's rule ("one topic with several details stays whole") much more closely.
+
+### History
+
+| Case | Rows | Gemini | Fine-tuned |
+|---|---|---|---|
+| Gold left unchanged: kept unchanged | 46 | 25 (54%) | 33 (72%) |
+| Gold rewritten: left unresolved | 104 | 10 (10%) | 13 (12.5%) |
+| Rewritten in total (gold: 104) | 150 | 115 | 104 |
+
+Exact-text scores are low for both because of wording and capitalisation differences; where both rewrite, they usually produce the same question ("Did she ever receive any recognition?" to "Did Elizabeth Blackwell ever receive any recognition?" for gold, Gemini and the fine-tuned model). Gemini resolves slightly more follow-ups (90% against 87.5%) but also rewrites more questions that were already clear.
 
 ## Reading
 
-Ready to wire in for greeting and decomposition; guardrail good on the app's policy; history usable. Known gaps: some off-topic general questions allowed, about 12% of follow-ups unresolved, an occasional wrong refusal reason. Expansion and web rewrite need the retrieval check.
+Against the app's current Gemini stages, the fine-tuned model is as good or better on all four tasks: greeting 98.6% against 94.4%, guardrail F1 0.96 against 0.80 on the app's policy (fewer safe questions blocked and fewer unsafe ones missed), decomposition 98.9% against 69.5%, and history about even (slightly fewer resolved follow-ups, fewer needless rewrites). Ready to wire in. Known gaps, shared with Gemini: some off-topic general questions allowed, about 12% of follow-ups unresolved, an occasional wrong refusal reason. Expansion and web rewrite still need the retrieval check.

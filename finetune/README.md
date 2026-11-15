@@ -13,7 +13,7 @@ Move embeddings to a local model and six small query tasks to one fine-tuned Qwe
 | 7 | [Serving](07-serving.md) | HF Space with llama.cpp, backend switch |
 | 8 | [Work plan](08-work-plan.md) | Order of work, status, setup checklist |
 | 9 | [Data report](09-data-report.md) | What distillation produced (main run v7 plus extra sources), the final dataset, known issues |
-| 10 | [Training report](10-training-report.md) | Model v1: training run, held-out scores, Gemini comparison |
+| 10 | [Training report](10-training-report.md) | Model v1: training run, held-out scores, comparison with the current Gemini stages |
 
 Notebooks, all for Kaggle:
 
