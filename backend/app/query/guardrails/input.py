@@ -3,7 +3,7 @@ import re
 from dataclasses import dataclass
 
 from app.core.config import settings
-from app.query import llm
+from app.query import llm, qwen
 
 logger = logging.getLogger(__name__)
 
@@ -61,7 +61,8 @@ def check_deterministic(raw: str) -> GuardrailVerdict:
 
 async def check_llm(sanitized: str) -> GuardrailVerdict:
     result = await llm.generate_json(
-        "query_guardrail", _CLASSIFIER_PROMPT.format(question=sanitized), _MAX_OUTPUT_TOKENS
+        "query_guardrail", _CLASSIFIER_PROMPT.format(question=sanitized), _MAX_OUTPUT_TOKENS,
+        local_input=qwen.tagged("query_guardrail", question=sanitized),
     )
     if isinstance(result, dict) and result.get("safe") is False:
         reason = result.get("reason")

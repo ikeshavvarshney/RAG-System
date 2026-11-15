@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from app.core.config import settings
-from app.query import llm
+from app.query import llm, qwen
 from app.query.generation import _MARKER_GROUP
 from app.query.guardrails.input import sanitize
 
@@ -167,7 +167,10 @@ async def resolve_question(session_id: str, question: str) -> tuple[str, str]:
         return question, question
     prompt = _PROMPT.format(conversation=_render(turns), question=question)
     try:
-        output = await llm.generate("query_history", prompt, _MAX_OUTPUT_TOKENS)
+        output = await llm.generate(
+            "query_history", prompt, _MAX_OUTPUT_TOKENS,
+            local_input=qwen.tagged("query_history", conversation=_render(turns), question=question),
+        )
     except Exception:  # noqa: BLE001 - the raw question is always a valid fallback
         logger.warning("question rewrite failed; using the raw question", exc_info=True)
         return question, question

@@ -1,5 +1,5 @@
 from app.core.config import settings
-from app.query import llm
+from app.query import llm, qwen
 
 _MAX_OUTPUT_TOKENS = 400
 
@@ -34,6 +34,7 @@ async def expand_query(question: str) -> list[str]:
         return [question]
     wanted = settings.EXPANSION_COUNT - 1
     parsed = await llm.generate_json(
-        "query_expansion", _PROMPT.format(count=wanted, question=question), _MAX_OUTPUT_TOKENS
+        "query_expansion", _PROMPT.format(count=wanted, question=question), _MAX_OUTPUT_TOKENS,
+        local_input=qwen.tagged("query_expansion", question=question, count=wanted),
     )
     return [question, *_clean_variants(parsed, question)[:wanted]]

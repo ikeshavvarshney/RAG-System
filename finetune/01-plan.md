@@ -7,7 +7,7 @@ Move embeddings and the small query-pipeline tasks off Gemini. A learning projec
 | Task | Today | Planned | External after? |
 |---|---|---|---|
 | Chunk and query embeddings | Gemini `gemini-embedding-001` | Local `bge-base-en-v1.5` ([2](02-embeddings.md)) | No |
-| Greeting, guardrail, history rewrite, expansion, decomposition, web rewrite | Gemini `gemini-3.5-flash-lite` | One fine-tuned Qwen3-1.7B ([5](05-training.md)) | Own HF Space |
+| Greeting, guardrail, history rewrite, expansion, decomposition, web rewrite | Gemini `gemini-3.5-flash-lite` | One fine-tuned Qwen3-1.7B ([5](05-training.md)) | llama.cpp on AWS EC2, started when needed |
 | Vision extraction, sufficiency, answer generation, verification | Gemini `gemini-3.5-flash-lite` | Unchanged | Yes |
 | Web search | Tavily | Unchanged | Yes |
 | Eval judge | Groq `openai/gpt-oss-120b` | Unchanged | Yes |
@@ -39,6 +39,6 @@ Effect per question: Gemini text calls drop from up to about 8 to 3 (sufficiency
 
 ## Hardware
 
-Laptop: Intel i5-6300U (2 cores), 7.9 GB RAM, no GPU. Fine for a small embedder, too slow for 1-2B inference, so the fine-tuned model runs on a Hugging Face Space ([7](07-serving.md)). Training and teacher inference run on Kaggle's free T4 x2.
+Laptop: Intel i5-6300U (2 cores), 7.9 GB RAM, no GPU. Fine for a small embedder, too slow for 1-2B inference, so the fine-tuned model runs on an AWS EC2 server started only when needed ([7](07-serving.md)). Training and teacher inference run on Kaggle's free T4 x2.
 
 Everything uses free tiers: Kaggle, Colab as backup, Gemini Flash-Lite, Groq, Hugging Face CPU Basic.

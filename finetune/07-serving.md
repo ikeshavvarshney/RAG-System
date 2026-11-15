@@ -1,29 +1,45 @@
 # 7. Serving
 
-## Hosting options
+The fine-tuned Qwen3-1.7B (Q4_K_M GGUF, 1.1 GB) runs on a llama.cpp server on AWS EC2, switched on only while needed. The backend sends the six small tasks to it per stage, with Gemini as fallback.
 
-| Option | Free? | Custom fine-tune? |
+## Hosting choice
+
+Free hosting options checked in November 2026:
+
+| Option | Outcome |
+|---|---|
+| Laptop (i5-6300U, 2 cores, 7.9 GB, about 1.8 GB free) | Too little free RAM and too slow for 1.7B; Qwen3-0.6B fits (0.9-1.2 GB measured) but would need retraining |
+| Modal (serverless GPU, $30/month credits) | Unclear whether signup needs a card |
+| Lightning AI (free 4-CPU Studio) | Studios offline and signups closed since a security incident on October 15, 2026 |
+| GitHub Codespaces (120 core-hours/month) | Possible, but meant for development, not serving |
+| Google Cloud Run, Oracle Cloud | Need a card |
+| **AWS EC2, existing account with credits** | **Chosen:** about $0.10-0.20 per running hour from credits, stopped when idle |
+
+## Setup
+
+- **Instance:** `m7i-flex.large` (2 vCPU on one physical core, 8 GB), the largest type the AWS Free plan allows; Ubuntu 24.04, 20 GB gp3 disk, region `ap-south-1`.
+- **Server:** llama.cpp `b12032` (`llama-server`, 2 threads, context 4096, 2 parallel slots, Jinja chat template), run by systemd so it starts with the instance.
+- **Model:** downloaded at setup from the private Hugging Face model repository `ikeshavvarshney/qwen3-1.7b-amu-gguf` with `HF_TOKEN`.
+- **Access:** the security group allows ports 22 and 8080 from the current IP only, re-set on every start; every request needs the API key (`--api-key`).
+- **Script:** `backend/scripts/llm_server.py create | start | stop | status | destroy`. `start` writes `QWEN_BASE_URL` into `backend/.env`; `create` also writes `QWEN_API_KEY`.
+- **Cost:** about $0.10-0.20 per running hour plus about $1.6/month for the disk while the instance exists; nothing for compute while stopped.
+
+## Measured speed (5 validation examples per task, from the laptop)
+
+| Task | Mean per call | Slowest |
 |---|---|---|
-| HF Inference Providers | $0.10 per month, hard stop | No |
-| HF Inference Endpoints | No, hourly (T4 about $0.50/hr) | Yes |
-| **HF Space, CPU Basic** | **Yes: 2 vCPU, 16 GB** | **Yes, own server** |
-| ZeroGPU Space | Needs PRO ($9/month), about 40 GPU min/day, Gradio | Yes |
-| Modal | About $30/month credits, serverless GPU | Yes |
-| Together AI, Fireworks | Pay per token | LoRA on supported bases |
-| Oracle Cloud free ARM VM | Free: 4 cores, 24 GB | Yes, manual setup |
+| Greeting | 1.4 s | 2.1 s |
+| Guardrail | 2.1 s | 3.4 s |
+| History rewrite | 3.1 s | 4.5 s |
+| Decomposition | 2.5-5.2 s | 16.6 s (one outlier) |
+| Web rewrite | 6.0 s | 7.4 s |
+| Expansion | 6.8 s | 9.3 s |
 
-Kaggle and Colab cannot serve: their sessions end.
-
-## Chosen: private HF CPU Basic Space
-
-- **llama.cpp server** in Docker with the GGUF Q4_K_M (about 1.1 GB); compare Q8_0 once for quantisation loss.
-- **JSON schema / grammar constraint** for JSON tasks, so output always parses.
-- Temperature 0. Max output tokens: greeting 10, guardrail 40, history 60, web rewrite 40, expansion 100, decomposition 150.
-- Called over HTTPS with an HF token. No quota to run out.
-- **Sleeps after 48 hours idle**: the first request after a break waits a minute or two.
-- Unconfirmed forum reports of "hardware quota" errors on free Spaces: test the account early.
-- Fallback if too slow: the same GGUF on Modal, no retraining.
+Prompt processing runs at about 50-70 tokens/s and generation at about 7 tokens/s, the limit of one physical core. A typical question (guardrail plus expansion) takes about 9 s on the model against about 3 s on Gemini; follow-ups, compound questions and web fallback add a few seconds each.
 
 ## Backend integration
 
-A per-stage setting in `backend/app/query/llm.py` chooses Gemini or the Space for each of the six stages, with Gemini as fallback when the Space is asleep or errors. Stages can then be switched and compared one at a time.
+- `backend/app/query/qwen.py` builds the tagged input the model was trained on (`<task>...</task>` plus the stage's fields) and calls `/v1/chat/completions` at temperature 0 with thinking off.
+- `llm.generate` routes a stage to the model when it is listed in `QWEN_STAGES` and `QWEN_BASE_URL` is set; any error (server stopped, timeout) falls back to the Gemini prompt.
+- Stages: `query_greeting`, `query_guardrail`, `query_history`, `query_expansion`, `query_decomposition`, `query_web_rewrite`. They can be switched one at a time for comparison.
+- Checked through the backend on 2026-11-15: all six stages returned correct, parseable output.

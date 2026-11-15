@@ -96,7 +96,7 @@ class FakeLLM:
         self.models: list[str | None] = []
 
     async def __call__(
-        self, stage: str, prompt: str, max_output_tokens: int, model: str | None = None
+        self, stage: str, prompt: str, max_output_tokens: int, model: str | None = None, local_input: str | None = None
     ) -> str:
         self.calls.append((stage, prompt))
         self.token_caps.append(max_output_tokens)

@@ -14,7 +14,7 @@ from tavily.errors import TimeoutError as TavilyTimeout
 from app.core.config import settings
 from app.core.key_rotation import AllKeysBlocked, call_with_key_rotation, tavily_keys
 from app.core.usage import UsageTracker
-from app.query import llm
+from app.query import llm, qwen
 from app.query.fusion import Candidate, Contribution
 
 logger = logging.getLogger(__name__)
@@ -178,7 +178,10 @@ async def build_web_query(question: str, passages: list[Candidate], missing: str
     focus = f"Search only for the part of the question the document does not cover: {missing}\n" if missing else ""
     prompt = _REWRITE_PROMPT.format(focus=focus, question=question, excerpts=excerpts)
     try:
-        text = await llm.generate("query_web_rewrite", prompt, _REWRITE_MAX_OUTPUT_TOKENS)
+        text = await llm.generate(
+            "query_web_rewrite", prompt, _REWRITE_MAX_OUTPUT_TOKENS,
+            local_input=qwen.tagged("query_web_rewrite", question=question, excerpts=excerpts, missing=missing),
+        )
     except Exception:  # noqa: BLE001 - the plain question still searches
         logger.warning("web query rewrite failed; using the plain question", exc_info=True)
         return plain

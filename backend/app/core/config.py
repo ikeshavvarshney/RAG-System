@@ -51,6 +51,12 @@ class Settings(BaseSettings):
 
     #--- Query pipeline (Week 4) ---
     QUERY_MODEL: str = "gemini-3.5-flash-lite"
+    # Fine-tuned Qwen3-1.7B on a llama.cpp server (scripts/llm_server.py writes the URL and key into .env).
+    # QWEN_STAGES lists the stages it serves, e.g. "query_expansion,query_history"; empty keeps all on Gemini.
+    QWEN_BASE_URL: str = ""
+    QWEN_API_KEY: str = ""
+    QWEN_STAGES: str = ""
+    QWEN_TIMEOUT_SEC: float = Field(default=60.0, gt=0)
     GENERATION_MODEL: str = "gemini-3.5-flash-lite"
     GENERATION_MAX_OUTPUT_TOKENS: int = Field(default=2048, ge=64)
     QUERY_MAX_CHARS: int = 2000
@@ -131,6 +137,9 @@ class Settings(BaseSettings):
     CHUNK_MIN_TOKENS: int =200
     CHUNK_MAX_TOKENS: int =800
     CHUNK_TARGET_TOKENS: int =500
+
+    def qwen_stages(self) -> set[str]:
+        return {stage.strip() for stage in self.QWEN_STAGES.split(",") if stage.strip()}
 
     @model_validator(mode="after")
     def resolve_tesseract_cmd(self) -> "Settings":

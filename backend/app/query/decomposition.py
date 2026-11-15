@@ -1,7 +1,7 @@
 import re
 
 from app.core.config import settings
-from app.query import llm
+from app.query import llm, qwen
 
 _MAX_OUTPUT_TOKENS = 300
 _MIN_WORDS = 6
@@ -52,6 +52,9 @@ async def decompose(question: str) -> list[str]:
         "query_decomposition",
         _PROMPT.format(question=question, max_count=settings.DECOMPOSITION_MAX_SUB_QUESTIONS),
         _MAX_OUTPUT_TOKENS,
+        local_input=qwen.tagged(
+            "query_decomposition", question=question, max_count=settings.DECOMPOSITION_MAX_SUB_QUESTIONS
+        ),
     )
     sub_questions = _clean_sub_questions(parsed, question)
     return sub_questions if len(sub_questions) >= 2 else []
