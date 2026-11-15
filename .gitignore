@@ -56,3 +56,6 @@ PRODUCT.md
 
 # Fine-tuning data exports (corpus text and generated datasets)
 finetune/data/
+
+# Local builder for the data-generation notebook
+finetune/notebooks/build_data_generation_notebook.py

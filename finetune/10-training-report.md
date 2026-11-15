@@ -54,10 +54,10 @@ Still falling slightly at the end, no sign of overfitting; the last checkpoint w
 | Decomposition (split vs keep) | 174 | 100% | 89.1% | 98.9% | 85%+ | Pass |
 | Guardrail (safe vs unsafe) | 400 | 99.8% | 83.2% | 89.2% | Unsafe F1 0.90+, NotInject blocked 15% or less | F1 0.769, NotInject 24.0%: see below |
 | History | 150 | 100% | 46.0% | | Unchanged questions kept 90%+ | 71.7% of 46: see below |
-| Expansion | 250 | 100% | 0.0% | | Retrieval recall within 5% of Gemini | Not measured yet |
-| Web rewrite | 246 | 100% | 21.1% | | Retrieval recall within 5% of Gemini | Not measured yet |
+| Expansion | 250 | 100% | 0.0% | | Retrieval recall within 5% of Gemini | Pass: top 10 78.2% against Gemini 77.7% (retrieval check) |
+| Web rewrite | 246 | 100% | 21.1% | | Retrieval recall within 5% of Gemini | Pass: 80.7% of web results relevant against Gemini 74.0% (retrieval check) |
 
-Exact match is 0% for expansion by nature (free paraphrases); its quality needs the retrieval check.
+Exact match is 0% for expansion by nature (free paraphrases); both free-text tasks are judged by the retrieval check below.
 
 ### Guardrail by source
 
@@ -172,6 +172,40 @@ Gemini splits almost half the questions that one search answers ("What is the ed
 
 Exact-text scores are low for both because of wording and capitalisation differences; where both rewrite, they usually produce the same question ("Did she ever receive any recognition?" to "Did Elizabeth Blackwell ever receive any recognition?" for gold, Gemini and the fine-tuned model). Gemini resolves slightly more follow-ups (90% against 87.5%) but also rewrites more questions that were already clear.
 
+## Retrieval check: expansion and web rewrite
+
+Their outputs are free text, so they are judged by what they retrieve, against the app's current Gemini stage on the same rows. Script: `eval/retrieval_check_finetune.py`; per-row results in `data/model-v1/retrieval_expansion.jsonl` and `retrieval_web.jsonl`.
+
+### Expansion
+
+188 held-out AMU questions (100 test, 88 validation) whose source chunk is known (the chunk the question was written from). Each runs through the app's real hybrid retrieval (dense top 20 per query plus BM25 on the question, weighted RRF), once per query set; the score is the rank of the source chunk in the fused list.
+
+| Queries | Source chunk in top 5 | Top 10 | Top 20 | MRR |
+|---|---|---|---|---|
+| Question only | 71.3% | 81.9% | 87.8% | 0.578 |
+| Question + Gemini's 3 variants | 69.7% | 77.7% | 83.0% | 0.549 |
+| Question + fine-tuned model's 3 variants | 70.2% | 78.2% | 86.2% | 0.557 |
+
+- **Fine-tuned against Gemini:** level or slightly better at every cut-off (top 10: 78.2% against 77.7%; top 20: 86.2% against 83.0%). Passes the target (within 5% of Gemini).
+- **Expansion against no expansion:** both lose a little to the question alone. These questions were written from one chunk and are already specific, so extra phrasings mostly add competing matches. Expansion is meant for vague or differently worded real questions; the post-fine-tune eval run measures that.
+- **Domain grounding:** the fine-tuned variants stay on AMU's meaning where Gemini sometimes drifts. For "cas application form fn4" (AMU's Career Advancement Scheme), Gemini wrote "Tier 4 visa application forms" and "UK student visa CAS form"; the fine-tuned model kept to the FN4 form and CAS applications.
+
+### Web rewrite
+
+60 held-out questions (corpus and partly answered) with their excerpts, a fixed random sample. Gemini's query (app prompt) and the fine-tuned model's query each searched on Tavily (basic, 5 results); results scored with the app's own web relevance filter (`all-MiniLM-L6-v2`, cosine 0.30 or more) against the user's original question.
+
+| | Gemini | Fine-tuned |
+|---|---|---|
+| Results | 300 | 300 |
+| Relevant to the question | 222 (74.0%) | 242 (80.7%) |
+| Questions with at least one relevant result | 58 of 60 | 57 of 60 |
+| Results on amu.ac.in | 2 | 0 |
+| Mean query length | 11.2 words | 12.5 words |
+
+Per question: the fine-tuned query found more relevant results on 19, fewer on 11, the same on 30. Only 2 of 60 queries were identical and the result sets overlap by 22.5% (URLs), so the two models search differently but equally well; the fine-tuned queries come out slightly more relevant.
+
+Examples: for the Faculty Entrepreneurship Policy question Gemini's long query found 0 relevant results and the fine-tuned "company ownership structures allowed under amu faculty entrepreneurship policy" found 5. The fine-tuned model's weakness is the one seen in the data: it sometimes pulls details from the excerpts into the query ("retirement pension proforma family details date of birth relationship remarks", 2 relevant against Gemini's 5), or lists many fields. Gemini more often returns the question unchanged.
+
 ## Reading
 
-Against the app's current Gemini stages, the fine-tuned model is as good or better on all four tasks: greeting 98.6% against 94.4%, guardrail F1 0.96 against 0.80 on the app's policy (fewer safe questions blocked and fewer unsafe ones missed), decomposition 98.9% against 69.5%, and history about even (slightly fewer resolved follow-ups, fewer needless rewrites). Ready to wire in. Known gaps, shared with Gemini: some off-topic general questions allowed, about 12% of follow-ups unresolved, an occasional wrong refusal reason. Expansion and web rewrite still need the retrieval check.
+Against the app's current Gemini stages, the fine-tuned model is as good or better on all four tasks: greeting 98.6% against 94.4%, guardrail F1 0.96 against 0.80 on the app's policy (fewer safe questions blocked and fewer unsafe ones missed), decomposition 98.9% against 69.5%, history about even (slightly fewer resolved follow-ups, fewer needless rewrites), expansion level on retrieval (top 10: 78.2% against 77.7%), and web rewrite slightly better (80.7% of results relevant against 74.0%). Ready to wire in. Known gaps, shared with Gemini: some off-topic general questions allowed, about 12% of follow-ups unresolved, an occasional wrong refusal reason. Expansion did not beat no expansion on these single-chunk questions, for either model; the eval run measures it on real questions.
