@@ -4,7 +4,7 @@ Replace `gemini-embedding-001` with a local model on CPU. Decided.
 
 ## Model
 
-**`BAAI/bge-base-en-v1.5`** (110M, 512 tokens, 768 dimensions). Fall back to `bge-small-en-v1.5` (33M) if too slow; `nomic-embed-text-v1.5` (137M) is the other candidate. Not `all-MiniLM-L6-v2`: it truncates at 256 tokens and chunks target 500.
+**`BAAI/bge-base-en-v1.5`** (110M, 512 tokens, 768 dimensions), fine-tuned on AMU question-chunk pairs: the app uses the final model `bge-base-amu` ([Final model](#final-model-questions-for-every-chunk)). Fall back to `bge-small-en-v1.5` (33M) if too slow; `nomic-embed-text-v1.5` (137M) is the other candidate. Not `all-MiniLM-L6-v2`: it truncates at 256 tokens and chunks target 500.
 
 ## Latency and cost (measured)
 
@@ -59,7 +59,7 @@ Before switching, both embedders were compared on the same 188 held-out AMU ques
 
 ## Fine-tuning bge-base on AMU pairs
 
-Domain adaptation of the same model, so its size and query speed stay the same, aimed at the keyword-style questions where it lost to Gemini. Kaggle notebook `finetune-bge-amu`, dataset `rag-embed-pairs`.
+Domain adaptation of the same model, so its size and query speed stay the same, aimed at the keyword-style questions where it lost to Gemini. Two runs: a first one on the 1,615 corpus questions (Kaggle notebook `finetune-bge-amu`, sections below up to Caveats), then the final one on questions for every chunk ([Final model](#final-model-questions-for-every-chunk), notebook `finetune/notebooks/embedding-finetune.ipynb`). **The final model is the one to use.**
 
 ### Training data
 
@@ -72,7 +72,7 @@ Domain adaptation of the same model, so its size and query speed stay the same, 
 
 ### How it trains
 
-Contrastive learning with `MultipleNegativesRankingLoss` (sentence-transformers): each batch holds 32 questions and their 32 chunks; the model embeds all 64 with its current weights, and the loss raises each question's similarity to its own chunk above the other 31 chunks in the batch (in-batch negatives). Backpropagation updates the weights; the model produces all embeddings itself. A no-duplicates batch sampler keeps two questions about the same chunk out of one batch, so a chunk is never used as a wrong answer for its own twin.
+Contrastive learning with `MultipleNegativesRankingLoss` (sentence-transformers): each step holds 64 questions and their 64 chunks (32 per GPU on two T4s); the model embeds all of them with its current weights, the outputs are gathered on one GPU, and the loss raises each question's similarity to its own chunk above the other 63 chunks in the step (in-batch negatives). Backpropagation updates the weights; the model produces all embeddings itself. A no-duplicates batch sampler keeps two questions about the same chunk out of one batch, so a chunk is never used as a wrong answer for its own twin.
 
 ### What is trained
 
@@ -91,10 +91,10 @@ BERT's pooler layer is unused (bge takes the first-token vector, normalised), so
 | Setting | Value |
 |---|---|
 | Base | `BAAI/bge-base-en-v1.5`, max sequence 512 tokens |
-| Epochs | 2 (about 50 steps each, about 100 in total) |
-| Batch | 32 pairs (64 texts) |
+| Epochs | 2 (about 26 steps each, about 52 in total) |
+| Batch | 32 pairs per GPU; Kaggle ran both T4s (DataParallel), so 64 pairs per step |
 | Learning rate | 2e-5, 10% warmup |
-| Precision | fp16, Kaggle T4 |
+| Precision | fp16, Kaggle T4 x2 |
 | Seed | 42 |
 
 ### Expected time
@@ -201,18 +201,117 @@ In short: fine-tuning turned a 3-point deficit against Gemini into a tie in the 
 - **Scores shift lower again** (median 0.650), so the sufficiency and cache thresholds must be recalibrated for whichever model is used.
 - **Real test still to come:** these questions share the teacher's style; the 66 human-written eval questions decide.
 
-**Next options:** (1) retrain on all generated question-chunk pairs (about 5,500 pairs, 2,853 chunks) and compare again; (2) take the current fine-tuned model into the eval run; (3) try a stronger base model (above) for better unseen-chunk generalisation.
+**Next options at that point:** (1) retrain with questions for every chunk and compare again; (2) take this model into the eval run; (3) try a stronger base model. Option 1 was done next: see [Final model](#final-model-questions-for-every-chunk).
 
 ### Caveats
 
 - **Teacher style:** the pairs and the 188 comparison questions share the teacher's question style, so the comparison may flatter the fine-tuned model; the 66 human-written eval questions are the real test.
 - **Shared chunks:** the teacher wrote two questions per chunk, so for 159 of the 188 held-out questions the source chunk also appears in training, paired with the other question. The model has seen those chunks, not the held-out questions. Results are reported separately for the 159 seen and the 29 unseen chunks; the unseen ones show how it generalises to new text.
-- **Uneven coverage:** 936 of 4,727 chunks appear in training, so documents with few questions gain less.
+- **Uneven coverage:** 936 of 4,727 chunks appear in training, so documents with few questions gain less (fixed in the final model).
 - **Re-embedding:** every new version of the model means re-embedding the corpus (minutes on Kaggle).
+
+## Final model: questions for every chunk
+
+The first model gained mostly on chunks it had trained on. The corpus is fixed, so the final run gives every chunk training questions; no further retraining is needed until new documents are ingested. Kaggle notebook `embedding-finetune` (`finetune/notebooks/embedding-finetune.ipynb`), datasets `rag-finetune-input` and `rag-embed-pairs`. One run generates the missing questions, builds the pairs, trains and re-embeds.
+
+### Data
+
+| Step | Count |
+|---|---|
+| Existing pairs from data generation (`pairs_existing.jsonl`) | 4,579 over 2,785 chunks: 1,615 corpus questions, 1,308 follow-up first questions, 871 partly answered, 785 one-topic compound |
+| Chunks with no question | 1,942 |
+| New questions: Qwen3-14B-AWQ teacher (vLLM, T4 x2), 2 per uncovered chunk, same prompt, personas and styles as data generation, temperature 0.8 | 3,723 kept from 1,863 chunks (dropped: cut off, unparsable, or referring to "the passage") |
+| Merged, minus the 188 held-out comparison questions, deduplicated by (question, chunk) | 8,301 |
+| Dropped as too close to one of the 66 eval questions (bge-small cosine 0.85 or more) | 28 |
+| **Final pairs** (`pairs_final.jsonl`) | **8,273** (8,219 distinct questions) **over 4,643 of 4,727 chunks (98.2%)**: 3,694 new, 1,615 corpus, 1,308 follow-up, 871 partly answered, 785 compound |
+
+Sample new questions: "What is the age limit for Pre-Tib programme?", "what is the upper age limit for selection post in amu cadre recruitment rules?", "do i need a phd in a relavent field and 10 years experience to be considered for the assistant registrar position?" (typos come from the casual style, on purpose).
+
+### Training
+
+Same recipe as the first run: full fine-tune of `BAAI/bge-base-en-v1.5` (all 109M parameters), `MultipleNegativesRankingLoss`, no-duplicates sampler, 2 epochs, 32 pairs per GPU on two T4s (64 per step), learning rate 2e-5 with 10% warmup, fp16, seed 42, max sequence 512.
+
+| | |
+|---|---|
+| Date | 2026-11-15, Kaggle T4 x2, sentence-transformers 5.7.0 |
+| Steps | about 260 (130 per epoch) |
+| Training time | 1,023 s (17 min) |
+| Re-embedding 4,727 chunks | 163.2 s |
+| Whole notebook (install, teacher, generation, pairs, training, re-embedding) | about 60 min |
+| Model | `bge-base-amu`, 438 MB, same size and query speed as bge-base |
+| Backup | `finetune/data/embed-final/` (model, chunk vectors, final pairs, log; git-ignored) |
+
+| Step | 25 | 50 | 75 | 100 | 125 | 150 | 175 | 200 | 225 | 250 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Training loss | 1.415 | 0.712 | 0.590 | 0.493 | 0.493 | 0.390 | 0.354 | 0.388 | 0.357 | 0.318 |
+
+### Results
+
+Same 188 held-out questions and script (`eval/compare_embeddings.py`), question only, over all 4,727 chunks. None of the 188 questions is in the training pairs. All 188 source chunks now are, through other questions about them, which is the situation real users are in with this fixed corpus.
+
+| Retrieval | Top 1 | Top 5 | Top 10 | Top 20 | MRR |
+|---|---|---|---|---|---|
+| BM25 only (unchanged) | 41.5% | 68.1% | 73.4% | 79.8% | 0.528 |
+| Dense only, Gemini | 38.8% | 67.0% | 75.5% | 80.3% | 0.506 |
+| Dense only, bge-base | 36.2% | 57.4% | 69.1% | 77.1% | 0.467 |
+| Dense only, first fine-tune | 36.7% | 69.1% | 81.9% | 86.7% | 0.518 |
+| **Dense only, final** | **45.2%** | **76.1%** | **86.2%** | **93.1%** | **0.593** |
+| Hybrid (app), Gemini | 46.3% | 72.3% | 82.4% | 88.3% | 0.585 |
+| Hybrid (app), bge-base | 44.1% | 69.7% | 79.3% | 85.1% | 0.550 |
+| Hybrid (app), first fine-tune | 46.3% | 72.9% | 82.4% | 90.4% | 0.580 |
+| **Hybrid (app), final** | **46.8%** | **77.1%** | **85.6%** | **91.0%** | **0.606** |
+
+| Hybrid (app), per question against Gemini | Better | Worse | Same |
+|---|---|---|---|
+| bge-base | 34 | 58 | 96 |
+| First fine-tune | 44 | 50 | 94 |
+| **Final** | **51** | **39** | **98** |
+
+**Difference from Gemini** (percentage points; positive means ahead of Gemini):
+
+| Retrieval | Metric | bge-base | First fine-tune | Final |
+|---|---|---|---|---|
+| Hybrid (app) | Top 1 | -2.2 | 0.0 | +0.5 |
+| Hybrid (app) | Top 5 | -2.6 | +0.6 | +4.8 |
+| Hybrid (app) | Top 10 | -3.1 | 0.0 | +3.2 |
+| Hybrid (app) | Top 20 | -3.2 | +2.1 | +2.7 |
+| Hybrid (app) | MRR | -0.035 | -0.005 | +0.021 |
+| Dense only | Top 1 | -2.6 | -2.1 | +6.4 |
+| Dense only | Top 5 | -9.6 | +2.1 | +9.1 |
+| Dense only | Top 10 | -6.4 | +6.4 | +10.7 |
+| Dense only | Top 20 | -3.2 | +6.4 | +12.8 |
+| Dense only | MRR | -0.039 | +0.012 | +0.087 |
+
+**The 29 questions whose chunk the first model never saw** (hybrid; the final model has now trained on these chunks):
+
+| Model | Top 1 | Top 5 | Top 20 | MRR |
+|---|---|---|---|---|
+| Gemini | 24.1% | 55.2% | 79.3% | 0.374 |
+| bge-base | 17.2% | 37.9% | 65.5% | 0.275 |
+| First fine-tune | 13.8% | 44.8% | 69.0% | 0.262 |
+| Final | 17.2% | 51.7% | 72.4% | 0.320 |
+
+On the other 159 (hybrid): MRR Gemini 0.623, bge-base 0.600, first fine-tune 0.638, final 0.658; top 5 75.5%, 75.5%, 78.0%, 81.8%.
+
+Top dense score per question: Gemini median 0.834 (0.759-0.925), bge-base 0.741 (0.611-0.900), first fine-tune 0.650 (0.439-0.852), final 0.626 (0.397-0.880).
+
+**Reading:**
+
+- **The final model beats Gemini** in the app's hybrid search at every cut-off (top 5 77.1% against 72.3%, top 10 85.6% against 82.4%, MRR 0.606 against 0.585) and wins 51 questions to 39. Against bge-base before fine-tuning it gains 7.4 points at top 5 and 6.3 at top 10.
+- **Dense search alone improves most:** MRR 0.467 (bge-base) to 0.593, now 0.087 ahead of Gemini; its top 20 of 93.1% is higher than any hybrid setup. Hybrid gains less because BM25 is unchanged and pulls the fused ranking back on some questions.
+- **Covering every chunk worked:** on the 29 chunks the first model had not seen, MRR rose from 0.262 to 0.320 once they were in training, though it stays below Gemini there, so a few hard chunks remain.
+- **Scores are lower again** (median 0.626), so the sufficiency and cache thresholds must be recalibrated for this model.
+- **Real test still to come:** the 66 human-written eval questions, kept out of training by the 0.85 filter.
+
+### Caveats
+
+- **Teacher style:** the training questions and the 188 comparison questions come from the same teacher and prompt, so this comparison likely flatters the fine-tuned model; the eval set decides.
+- **84 chunks still have no question** (generation failed or every question was dropped). They rely on the base model's general ability and BM25.
+- **New documents** ingested later get the weaker "unseen" behaviour until questions are generated for them and the model is retrained with the same notebook.
 
 ## Steps
 
-1. **Re-embed, not re-ingest.** The chunk vectors are already computed on Kaggle (above). Chroma stores every chunk's text (text, OCR and vision output). A script reads the stored chunks, embeds them with the new model and writes a new collection, as `backend/scripts/ingest_naive.py` does. No extraction or vision runs again; BM25 is unchanged. Clear the semantic cache.
+1. **Re-embed, not re-ingest.** The final model's chunk vectors are already computed on Kaggle (`finetune/data/embed-final/bge_base_chunks.npy` with `bge_base_ids.json`), so the switch only writes them into Chroma. Chroma stores every chunk's text (text, OCR and vision output). A script reads the stored chunks, embeds them with the new model and writes a new collection, as `backend/scripts/ingest_naive.py` does. No extraction or vision runs again; BM25 is unchanged. Clear the semantic cache.
 2. **Eval run** on the AMU set.
 3. **Recalibrate thresholds** from that run: sufficiency cut-offs from the recorded top dense scores (as done for the baseline), the cache threshold with `eval/calibrate_cache.py`. Old values were tuned on Gemini scores and will not transfer.
 4. **Record the decision** in `docs/07-design-decisions.md`.
