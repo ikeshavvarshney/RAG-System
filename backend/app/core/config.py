@@ -39,7 +39,9 @@ class Settings(BaseSettings):
     SESSION_MAX_DOCUMENTS: int = 5
 
     #---Vision & Embedding (Week 3) ---
-    EMBEDDING_MODEL: str = "gemini-embedding-001"
+    # A local sentence-transformers model (path or hub name), or a Gemini model name starting with "gemini".
+    # bge-base fine-tuned on AMU pairs: finetune/02-embeddings.md. Changing it means re-embedding the corpus.
+    EMBEDDING_MODEL: str = "./data/models/bge-base-amu"
     VISION_MODEL: str = "gemini-3.5-flash-lite"
     MAX_VISION_PAGES: int = 80
     EMBEDDING_CACHE_DIR: str = "./data/cache/embeddings"
@@ -61,8 +63,9 @@ class Settings(BaseSettings):
     HISTORY_IDLE_HOURS: float = 24.0
     CACHE_PATH: str = "./data/answer_cache"
     # A hit bypasses the whole pipeline, so err high: a miss only costs a retrieval.
-    # AMU pairs (eval/calibrate_cache.py): different questions up to 0.966, close paraphrases 0.978-0.981.
-    CACHE_SIMILARITY_THRESHOLD: float = Field(default=0.975, ge=0.0, le=1.0)
+    # AMU pairs (eval/calibrate_cache.py) with bge-base-amu: different questions up to 0.910, paraphrases 0.697-0.935.
+    # The groups overlap, so this sits above every different pair and catches only near repeats (Gemini was 0.975).
+    CACHE_SIMILARITY_THRESHOLD: float = Field(default=0.93, ge=0.0, le=1.0)
 
     #--- Decomposition (Week 5) ---
     DECOMPOSITION_ENABLED: bool = True
@@ -82,12 +85,12 @@ class Settings(BaseSettings):
 
     #--- Sufficiency (Week 5) ---
     # Gated on the best dense cosine similarity, since RRF scores carry no absolute relevance and BM25 is unbounded.
-    # Calibrated on the 66-question AMU eval set (run baseline-amu): answerable 0.760-0.925, out-of-corpus 0.761-0.841,
-    # model said insufficient up to 0.869. A false auto-pass skips web search on a miss, which costs more than an extra
-    # LLM call, so HIGH sits above every insufficient score seen; LOW stays under the weakest answerable question.
-    # In one domain the two groups overlap, so the model verdict decides almost everything.
-    SUFFICIENCY_HIGH_THRESHOLD: float = Field(default=0.90, ge=0.0, le=1.0)
-    SUFFICIENCY_LOW_THRESHOLD: float = Field(default=0.75, ge=0.0, le=1.0)
+    # Calibrated on the 66-question AMU eval set with bge-base-amu (run bge-amu, every verdict by the model):
+    # answerable 0.464-0.842, out-of-corpus 0.404-0.623, model said insufficient up to 0.683. A false auto-pass skips
+    # web search on a miss, which costs more than an extra LLM call, so HIGH sits above every insufficient score seen;
+    # LOW stays under the weakest answerable question. Gemini embeddings used 0.90 / 0.75 (run baseline-amu).
+    SUFFICIENCY_HIGH_THRESHOLD: float = Field(default=0.72, ge=0.0, le=1.0)
+    SUFFICIENCY_LOW_THRESHOLD: float = Field(default=0.45, ge=0.0, le=1.0)
     SUFFICIENCY_LLM_ENABLED: bool = True
     SUFFICIENCY_LLM_MODEL: str = "gemini-3.5-flash-lite"
     SUFFICIENCY_LLM_TOP_K: int = Field(default=5, ge=1)
@@ -150,6 +153,8 @@ class Settings(BaseSettings):
         # Relative to backend/, not the cwd: a different cwd would open an empty store.
         for name in _STORAGE_PATHS:
             setattr(self, name, str((_BACKEND_ROOT / getattr(self, name)).resolve()))
+        if self.EMBEDDING_MODEL.startswith("."):
+            self.EMBEDDING_MODEL = str((_BACKEND_ROOT / self.EMBEDDING_MODEL).resolve())
         return self
 
     @model_validator(mode="after")

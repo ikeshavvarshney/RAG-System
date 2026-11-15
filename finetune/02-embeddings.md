@@ -311,9 +311,36 @@ Top dense score per question: Gemini median 0.834 (0.759-0.925), bge-base 0.741 
 
 ## Steps
 
-1. **Re-embed, not re-ingest.** The final model's chunk vectors are already computed on Kaggle (`finetune/data/embed-final/bge_base_chunks.npy` with `bge_base_ids.json`), so the switch only writes them into Chroma. Chroma stores every chunk's text (text, OCR and vision output). A script reads the stored chunks, embeds them with the new model and writes a new collection, as `backend/scripts/ingest_naive.py` does. No extraction or vision runs again; BM25 is unchanged. Clear the semantic cache.
-2. **Eval run** on the AMU set.
-3. **Recalibrate thresholds** from that run: sufficiency cut-offs from the recorded top dense scores (as done for the baseline), the cache threshold with `eval/calibrate_cache.py`. Old values were tuned on Gemini scores and will not transfer.
+1. **Switch (done 2026-11-15).** Re-embed, not re-ingest:
+   - `EMBEDDING_MODEL` now defaults to `./data/models/bge-base-amu` (the final model, copied from `finetune/data/embed-final/`). The embedder runs it on CPU through sentence-transformers. A name starting with `gemini` still selects Gemini.
+   - `backend/scripts/swap_embeddings.py` wrote the Kaggle-computed vectors (`bge_base_chunks.npy`, `bge_base_ids.json`) into a recreated `chunks` collection, since the vector size drops from 3,072 to 768. Text and metadata are unchanged and BM25 is untouched, so no extraction, OCR or vision runs again. All 4,727 chunks were written.
+   - The answer cache and session stores were cleared, since they held Gemini vectors.
+   - Backups (git-ignored): `backend/data/chroma-gemini-backup`, `backend/data/answer_cache-gemini-backup`.
+   - Check through the app's own `retrieve` and `fuse` on the 188 questions: top 5 77.1%, top 10 85.6%, MRR 0.605 (0.606 in the comparison; Chroma's search is approximate). That took 0.23 s per question including BM25, after a 22 s model load at start-up. All 800 backend tests pass.
+   - Uploaded documents are now embedded on the laptop CPU (about 0.5 chunks per second measured, so about 2 min for a 60-chunk document) instead of by Gemini.
+2. **Eval run** on the AMU set (run `bge-amu`, 2026-11-15). The six small tasks stay on Gemini, so the run measures the embedding swap alone. The sufficiency score gates were turned off for it (`SUFFICIENCY_LOW_THRESHOLD=0`, `SUFFICIENCY_HIGH_THRESHOLD=1` as environment variables), so the Gemini verdict decided every assessment and the scores could be calibrated afterwards.
+   - Pipeline: 66 questions, 0 errors, 30.5 min (baseline 26.5). Several Gemini 503 overloads were retried successfully.
+   - Sufficiency: 84 assessments, all decided by the model, none falling back.
+   - Answer source: corpus 58, mixed 8 (baseline 57 and 9).
+   - Non-answers: Q03, Q06, Q17, Q25, Q28, Q34, Q44, Q45, Q64, Q65. The baseline had Q06, Q17, Q25, Q28, Q34, Q45, Q52, Q64, Q65, so Q03 and Q44 are new and Q52 is now answered.
+   - RAGAS scores: in progress with the Groq judge.
+3. **Recalibrate thresholds (done).** The old values were tuned on Gemini scores and do not transfer.
+
+   | | Gemini (baseline-amu) | bge-base-amu (bge-amu) |
+   |---|---|---|
+   | Top dense, answerable assessments | 0.760-0.925 | 0.464-0.842 (median 0.659) |
+   | Top dense, out-of-corpus | 0.761-0.841 | 0.404-0.623 |
+   | Highest score the model still called insufficient | 0.869 | 0.683 (Q50) |
+   | Sufficiency HIGH (auto-pass at or above) | 0.90 | **0.72** |
+   | Sufficiency LOW (auto-fail below) | 0.75 | **0.45** |
+   | Cache paraphrase pairs | 0.978-0.981 | 0.697-0.935 |
+   | Cache different-question pairs, highest | 0.966 | 0.910 |
+   | Cache threshold | 0.975 | **0.93** |
+
+   - Same rule as the baseline: HIGH sits above every insufficient verdict, since a false auto-pass skips web search; LOW sits just under the weakest answerable score.
+   - Applied to this run, 15 of 84 assessments pass on score and 2 fail on score (Q63 and Q66, both out-of-corpus). All 17 agree with the recorded model verdicts, so the run's answers are what the new config produces.
+   - The groups still overlap (answerable from 0.464, out-of-corpus up to 0.623), so the model verdict still decides most assessments: 67 of 84 here, against 79 of 84 in the baseline.
+   - Cache: the paraphrase and different-question groups overlap, so 0.93 sits above every different pair. Only 1 of the 12 paraphrases (0.935) would hit, so the cache now mostly serves near repeats; the numbers-must-match rule still applies.
 4. **Record the decision** in `docs/07-design-decisions.md`.
 
 Doing this before data generation also makes web-rewrite retrieval free of API calls ([4](04-data-generation.md)).

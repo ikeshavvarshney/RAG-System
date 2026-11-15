@@ -33,6 +33,7 @@ def _fake_embed_documents(texts):
 @pytest.fixture
 def isolated_cache(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "EMBEDDING_CACHE_DIR", str(tmp_path))
+    monkeypatch.setattr(settings, "EMBEDDING_MODEL", "gemini-embedding-001")
     # Keep retry backoff instant and the key pool deterministic for every test.
     monkeypatch.setattr(gc, "gemini_keys", KeyRotator("key-a,key-b"))
     monkeypatch.setattr(embedder, "_client", GeminiClient(backoff_base=0))

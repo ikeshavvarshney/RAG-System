@@ -18,6 +18,20 @@ logger = logging.getLogger(__name__)
 EMBED_BATCH_SIZE = 64
 
 _client = GeminiClient()
+_local_model = None
+
+
+def _is_local() -> bool:
+    return not settings.EMBEDDING_MODEL.startswith(("gemini", "models/"))
+
+
+def _local():
+    global _local_model
+    if _local_model is None:
+        from sentence_transformers import SentenceTransformer
+
+        _local_model = SentenceTransformer(settings.EMBEDDING_MODEL, device="cpu")
+    return _local_model
 
 
 def embed_chunks(chunks: list[Chunk]) -> list[tuple[Chunk, list[float]]]:
@@ -41,7 +55,10 @@ def embed_query(text: str) -> list[float]:
 
 
 def warm_up() -> None:
-    _client.warm_up_embeddings(_model_id())
+    if _is_local():
+        _local().encode(["warm up"])
+    else:
+        _client.warm_up_embeddings(_model_id())
 
 
 def embed_queries(texts: list[str]) -> list[list[float]]:
@@ -54,6 +71,8 @@ def embed_queries(texts: list[str]) -> list[list[float]]:
 def _model_id() -> str:
     """Canonical model id used for both the API call and the cache key."""
     model = settings.EMBEDDING_MODEL
+    if _is_local():
+        return model
     return model if model.startswith("models/") else f"models/{model}"
 
 
@@ -72,7 +91,10 @@ def _embed_texts(texts: list[str], model_id: str) -> list[list[float]]:
     unique_texts = list(misses_by_text)
     for start in range(0, len(unique_texts), EMBED_BATCH_SIZE):
         batch = unique_texts[start : start + EMBED_BATCH_SIZE]
-        vectors = _client.embed_batch(batch, model=model_id)
+        if _is_local():
+            vectors = _local().encode(batch, normalize_embeddings=True).tolist()
+        else:
+            vectors = _client.embed_batch(batch, model=model_id)
         for text, vector in zip(batch, vectors):
             _cache_put(_cache_key(text, model_id), vector)
             for i in misses_by_text[text]:

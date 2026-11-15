@@ -3,6 +3,9 @@ Run from backend/; each local embedder is label=<dir with bge_base_chunks.npy an
 
     .venv/Scripts/python ../eval/compare_embeddings.py ../finetune/data/model-v1 \
         bge-base=<dir>=BAAI/bge-base-en-v1.5 bge-base-amu=<dir>=<dir>/bge-base-amu
+
+The "gemini" baseline reads the Chroma index and the configured embedder. Since the switch to bge-base-amu,
+run it with CHROMA_PATH=./data/chroma-gemini-backup and EMBEDDING_MODEL=gemini-embedding-001.
 """
 
 import json

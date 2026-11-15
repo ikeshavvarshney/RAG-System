@@ -68,8 +68,8 @@ def test_session_upload_can_still_be_judged_insufficient(fake_llm):
     assert not result.sufficient and result.method == "llm"
 
 
-def test_default_low_threshold_leaves_a_0_80_score_to_the_llm():
-    assert type(settings).model_fields["SUFFICIENCY_LOW_THRESHOLD"].default == 0.75
+def test_default_low_threshold_sits_under_the_weakest_answerable_score():
+    assert type(settings).model_fields["SUFFICIENCY_LOW_THRESHOLD"].default == 0.45
 
 
 def test_no_candidates_is_insufficient_without_an_llm_call(fake_llm):

@@ -106,7 +106,7 @@ class TestLookup:
         assert cache.lookup("What was the $1200 million request?", "persistent") is not None
 
     def test_default_threshold_is_conservative(self):
-        assert settings.CACHE_SIMILARITY_THRESHOLD >= 0.95
+        assert settings.CACHE_SIMILARITY_THRESHOLD >= 0.93
 
     def test_threshold_comes_from_config(self, monkeypatch):
         _seed(MARS_23)
@@ -225,6 +225,7 @@ class TestInvalidation:
 
 def test_resolved_question_is_embedded_once_across_cache_lookup_and_retrieval(monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "EMBEDDING_CACHE_DIR", str(tmp_path / "embeddings"))
+    monkeypatch.setattr(settings, "EMBEDDING_MODEL", "gemini-embedding-001")
     sent: list[list[str]] = []
 
     def embed_batch(texts, model):
