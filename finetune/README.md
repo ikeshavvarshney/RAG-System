@@ -5,7 +5,7 @@ Move embeddings to a local model and six small query tasks to one fine-tuned Qwe
 | # | Doc | Contents |
 |---|---|---|
 | 1 | [Plan](01-plan.md) | Model map, what stays on Gemini, the six tasks, expected quality |
-| 2 | [Embeddings](02-embeddings.md) | Local `bge-base-en-v1.5`, re-embedding, threshold recalibration |
+| 2 | [Embeddings](02-embeddings.md) | Local `bge-base-en-v1.5`: measured latency and retrieval quality against Gemini, fine-tuning it on AMU pairs, re-embedding, threshold recalibration |
 | 3 | [Datasets](03-datasets.md) | Principles, public datasets, rows per task (13,300) |
 | 4 | [Data generation](04-data-generation.md) | Qwen3-14B teacher, all-in-one Kaggle notebook, resuming |
 | 5 | [Training](05-training.md) | Base model, LoRA, settings, prompt format, Kaggle |
