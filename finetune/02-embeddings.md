@@ -323,7 +323,32 @@ Top dense score per question: Gemini median 0.834 (0.759-0.925), bge-base 0.741 
    - Sufficiency: 84 assessments, all decided by the model, none falling back.
    - Answer source: corpus 58, mixed 8 (baseline 57 and 9).
    - Non-answers: Q03, Q06, Q17, Q25, Q28, Q34, Q44, Q45, Q64, Q65. The baseline had Q06, Q17, Q25, Q28, Q34, Q45, Q52, Q64, Q65, so Q03 and Q44 are new and Q52 is now answered.
-   - RAGAS scores: in progress with the Groq judge.
+   - RAGAS scores (Groq `openai/gpt-oss-120b`, 62 scored questions, 77 min of scoring, 1.31M prompt tokens, three 429s):
+
+     | Metric | baseline-amu (Gemini) | bge-amu | Change |
+     |---|---|---|---|
+     | Faithfulness | 0.839 | 0.829 | -0.010 |
+     | Answer relevancy | 0.735 | 0.711 | -0.024 |
+     | Context precision | 0.634 | 0.628 | -0.007 |
+     | Context recall | 0.898 | 0.890 | -0.008 |
+     | Same 54 questions answered from the corpus in both runs (`eval/compare_runs.py`) | F 0.843, AR 0.725, CP 0.675, CR 0.920 | F 0.850, AR 0.711, CP 0.659, CR 0.911 | +0.007, -0.015, -0.016, -0.009 |
+
+     | Category (questions) | Faithfulness | Answer relevancy | Context precision | Context recall |
+     |---|---|---|---|---|
+     | Single-hop (30) | 0.83 to 0.80 | 0.72 to 0.68 | 0.58 to 0.62 | 0.83 to 0.82 |
+     | Multi-hop (12) | 0.78 to 0.81 | 0.60 to 0.60 | 0.41 to 0.28 | 0.89 to 0.89 |
+     | Table and chart (13) | 0.92 to 0.90 | 0.82 to 0.80 | 0.89 to 0.89 | 1.00 to 1.00 |
+     | Keyword (7) | 0.82 to 0.86 | 0.85 to 0.87 | 0.79 to 0.78 | 1.00 to 1.00 |
+
+   - Per question, by the sum of the four metrics: 6 worse by 0.5 or more and 3 better; the rest are close.
+   - Worse:
+     - **Q03** (women scholars' thesis extension) is a retrieval miss. The new model found the neighbouring chunk on the same page but not the one stating the two-year rule; the sufficiency check still passed and the answer declined.
+     - **Q44** (NRI processing fee change) declined, although the corpus and web passages on the fee were in context. Its baseline answer was only partly right (recall 0).
+     - **Q54** lost context precision (1.0 to 0).
+     - **Q27, Q14, Q11** each lost faithfulness or relevancy with retrieval unchanged.
+   - Better: **Q52** and **Q28** (now answered) and **Q25**.
+   - Full run report: [eval/bge-amu-report.md](../eval/bge-amu-report.md).
+   - **Reading:** end to end, the swap is level with Gemini. Every overall difference is under 0.025, within what one or two questions move on 62 (one question is 1.6 points). The clear retrieval gain on the 188 synthetic questions does not show up on the 66 human-written ones. Most of the loss is Q03 and Q44, and multi-hop context precision is the one weaker area. In return, the embedding step is local, free, and about 8 s faster per new question.
 3. **Recalibrate thresholds (done).** The old values were tuned on Gemini scores and do not transfer.
 
    | | Gemini (baseline-amu) | bge-base-amu (bge-amu) |
