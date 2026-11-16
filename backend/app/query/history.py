@@ -75,6 +75,7 @@ class HistoryStore:
         raw_question: str,
         resolved_question: str,
         answer_summary: str | None = None,
+        replace_last: bool = False,
     ) -> None:
         summary = answer_summary.strip()[:_MAX_SUMMARY_CHARS] if answer_summary else None
         turn = Turn(raw_question, resolved_question, summary or None)
@@ -87,6 +88,8 @@ class HistoryStore:
                 self._sessions[session_id] = session
                 while len(self._sessions) > self._max_sessions:
                     self._sessions.popitem(last=False)
+            if replace_last and session.turns and session.turns[-1].resolved_question == resolved_question:
+                session.turns.pop()
             session.turns.append(turn)
             session.last_used = now
             self._sessions.move_to_end(session_id)
@@ -126,8 +129,9 @@ def record_turn(
     raw_question: str,
     resolved_question: str,
     answer_summary: str | None = None,
+    replace_last: bool = False,
 ) -> None:
-    _store.record_turn(session_id, raw_question, resolved_question, answer_summary)
+    _store.record_turn(session_id, raw_question, resolved_question, answer_summary, replace_last)
 
 
 def clear_session(session_id: str) -> bool:

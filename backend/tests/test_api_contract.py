@@ -33,7 +33,7 @@ def _result(citations, answer=ANSWER_TEXT) -> QueryResult:
 def _fake_pipeline(monkeypatch, citations, answer=ANSWER_TEXT):
     """Replace run_query with one that emits stage events and records usage from a worker thread."""
 
-    async def fake_run_query(question, session_id, on_event=None):
+    async def fake_run_query(question, session_id, on_event=None, force_web=False):
         for stage in ("retrieval", "generation"):
             on_event(StageEvent(stage, "started"))
             await asyncio.to_thread(llm._client.tracker.record, f"query_{stage}", "m", 10, 5)
@@ -358,7 +358,7 @@ def test_removed_claims_default_to_empty(client, fake_llm):
 def test_stream_forwards_model_status_before_the_result(client, monkeypatch):
     from app.core.usage import model_status_sink
 
-    async def fake_run_query(question, session_id, on_event=None):
+    async def fake_run_query(question, session_id, on_event=None, force_web=False):
         payload = {"reason": "overloaded", "stage": "query_generation", "model": "m", "retry_in_sec": 10.0}
         await asyncio.to_thread(lambda: model_status_sink.get()(payload))
         return _result(CORPUS)

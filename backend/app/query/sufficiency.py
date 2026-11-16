@@ -46,7 +46,7 @@ class SufficiencyScores:
 class SufficiencyResult:
     sufficient: bool
     reason: str
-    method: Literal["score", "llm", "fallback"]
+    method: Literal["score", "llm", "fallback", "forced"]
     scores: SufficiencyScores
     partial: bool = False
     missing: str = ""

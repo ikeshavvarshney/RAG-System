@@ -21,9 +21,11 @@ def format_sse(name: str, payload: dict[str, Any]) -> str:
     return f"event: {name}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
 
-async def _run_pipeline(question: str, session_id: str, emitter: QueueEmitter, request_id: str | None) -> None:
+async def _run_pipeline(
+    question: str, session_id: str, emitter: QueueEmitter, request_id: str | None, force_web: bool = False
+) -> None:
     try:
-        result = await query_chain.ainvoke({"question": question, "session_id": session_id, "emitter": emitter})
+        result = await query_chain.ainvoke({"question": question, "session_id": session_id, "emitter": emitter, "force_web": force_web})
         response = build_query_response(result, session_id, emitter)
         log_query_outcome(response, request_id)
         emitter.finish("result", response.model_dump(mode="json"))
@@ -37,11 +39,13 @@ async def _run_pipeline(question: str, session_id: str, emitter: QueueEmitter, r
         emitter.close()
 
 
-async def stream_query(question: str, session_id: str, request_id: str | None = None) -> AsyncIterator[str]:
+async def stream_query(
+    question: str, session_id: str, request_id: str | None = None, force_web: bool = False
+) -> AsyncIterator[str]:
     """Yield SSE frames for one query. Closing the generator (client disconnect) cancels the pipeline."""
     queue: asyncio.Queue[tuple[str, dict[str, Any]]] = asyncio.Queue()
     emitter = QueueEmitter(queue)
-    task = asyncio.create_task(_run_pipeline(question, session_id, emitter, request_id))
+    task = asyncio.create_task(_run_pipeline(question, session_id, emitter, request_id, force_web))
     try:
         while True:
             name, payload = await queue.get()

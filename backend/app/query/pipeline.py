@@ -33,7 +33,7 @@ from app.query.history import (
 )
 from app.query.rerank import RankedContext, rerank_and_consolidate
 from app.query.retrieval import RetrievalResult, retrieve
-from app.query.sufficiency import SufficiencyResult, assess
+from app.query.sufficiency import SufficiencyResult, assess, compute_scores
 from app.query.verification import UNAVAILABLE, verify_answer
 from app.query.web_search import WebSearchResult, search_web
 from app.shared.keyword_index import KeywordIndex
@@ -104,6 +104,7 @@ class QueryResult:
     response: str | None = None
     answer: str | None = None
     citations: list[Citation] = field(default_factory=list)
+    non_answer: bool = False
 
 
 EventCallback = Callable[[StageEvent], None]
@@ -156,6 +157,7 @@ async def retrieve_and_rank(
     corpus_scope: str,
     vector_store: VectorStore,
     keyword_index: KeywordIndex,
+    force_web: bool = False,
 ) -> RankedRetrieval:
     with stage("expansion"):
         queries = await expand_query(question)
@@ -187,7 +189,10 @@ async def retrieve_and_rank(
     )
 
     with stage("sufficiency"):
-        sufficiency = await assess(question, fused, session_scoped=corpus_scope != PERSISTENT_SCOPE)
+        if force_web:
+            sufficiency = SufficiencyResult(False, "web search requested", "forced", compute_scores(fused))
+        else:
+            sufficiency = await assess(question, fused, session_scoped=corpus_scope != PERSISTENT_SCOPE)
 
     web_search: WebSearchResult | None = None
     if not sufficiency.sufficient:
@@ -251,6 +256,7 @@ class FinalAnswer:
     removed_claims: list[RemovedClaim]
     summary: str
     cacheable: bool
+    non_answer: bool = False
 
 
 def _passage_texts(candidates: list[Candidate]) -> dict[str, str]:
@@ -270,9 +276,10 @@ async def finalize_answer(
     passages: list[Candidate] | None = None,
     sub_contexts: list[tuple[str, list[Candidate]]] | None = None,
     corpus_scope: str,
+    web_first: bool = False,
 ) -> FinalAnswer:
     """Generate, then check the answer structurally, semantically and for safety."""
-    generation = await generate_answer(question, passages, sub_contexts=sub_contexts, stage=stage)
+    generation = await generate_answer(question, passages, sub_contexts=sub_contexts, stage=stage, web_first=web_first)
     filtered: CitationFilterResult = filter_structural(generation, stage=stage)
     candidates = list(passages or []) + [c for _, group in sub_contexts or [] for c in group]
     verification = await verify_answer(filtered, _passage_texts(candidates), stage=stage)
@@ -310,6 +317,7 @@ async def finalize_answer(
         semantic.removed_claims,
         summary,
         cacheable,
+        guarded.passed and semantic.is_non_answer,
     )
 
 
@@ -339,7 +347,11 @@ async def run_query(
     session_id: str,
     on_event: EventCallback | None = None,
     bypass_cache: bool = False,
+    force_web: bool = False,
 ) -> QueryResult:
+    """force_web reruns a question the documents could not answer: the question arrives already resolved,
+    the cache and decomposition are skipped, and the web is always searched."""
+    bypass_cache = bypass_cache or force_web
     @contextmanager
     def stage(name: Stage, sub_question: int | None = None) -> Iterator[None]:
         if on_event:
@@ -376,7 +388,10 @@ async def run_query(
         return QueryResult("greeting", question, sanitized, response=reply)
 
     with stage("history"):
-        _, resolved_question = await resolve_question(session_id, sanitized)
+        if force_web:
+            resolved_question = sanitized
+        else:
+            _, resolved_question = await resolve_question(session_id, sanitized)
 
     corpus_scope, vector_store, keyword_index = await asyncio.to_thread(
         _select_scope, session_id
@@ -395,7 +410,7 @@ async def run_query(
         )
 
     with stage("decomposition"):
-        sub_questions = await decompose(resolved_question)
+        sub_questions = None if force_web else await decompose(resolved_question)
     if sub_questions:
         sub_queries = await _retrieve_sub_questions(
             sub_questions,
@@ -425,6 +440,7 @@ async def run_query(
             groundedness=final.groundedness,
             safety=final.safety,
             removed_claims=final.removed_claims,
+        non_answer=final.non_answer,
         )
 
     ranked = await retrieve_and_rank(
@@ -433,14 +449,15 @@ async def run_query(
         corpus_scope=corpus_scope,
         vector_store=vector_store,
         keyword_index=keyword_index,
+        force_web=force_web,
     )
     final = await finalize_answer(
-        resolved_question, stage, passages=ranked.context.passages, corpus_scope=corpus_scope
+        resolved_question, stage, passages=ranked.context.passages, corpus_scope=corpus_scope, web_first=force_web
     )
     _note_empty_web(final, [ranked.web_search])
     if not bypass_cache:
         await _write_cache(sanitized, resolved_question, final, corpus_scope)
-    record_turn(session_id, sanitized, resolved_question, final.summary)
+    record_turn(session_id, sanitized, resolved_question, final.summary, replace_last=force_web)
     return QueryResult(
         "retrieved",
         question,
@@ -451,6 +468,7 @@ async def run_query(
         groundedness=final.groundedness,
         safety=final.safety,
         removed_claims=final.removed_claims,
+        non_answer=final.non_answer,
         retrieval=ranked.retrieval,
         expanded_queries=ranked.expanded_queries,
         fused=ranked.fused,

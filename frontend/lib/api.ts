@@ -352,6 +352,8 @@ export interface QueryResponse {
     source: "deterministic" | "llm";
   } | null;
   removed_claims: { text: string; reason: string }[];
+  non_answer?: boolean;
+  web_searched?: boolean;
 }
 
 export interface StageEvent {
@@ -383,11 +385,13 @@ export interface QueryHandlers {
   onModelStatus?: (event: ModelStatusEvent) => void;
 }
 
-/** Ask a question over the SSE endpoint. Resolves with the terminal `result`. */
+/** Ask a question over the SSE endpoint. Resolves with the terminal `result`.
+ * forceWeb reruns an already resolved question with a web search, skipping the cache. */
 export async function streamQuery(
   question: string,
   handlers: QueryHandlers = {},
   signal?: AbortSignal,
+  forceWeb = false,
 ): Promise<QueryResponse> {
   const sessionId = await getSessionId();
   const startedAt = performance.now();
@@ -396,7 +400,7 @@ export async function streamQuery(
     response = await apiFetch("/query/stream", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, session_id: sessionId }),
+      body: JSON.stringify({ question, session_id: sessionId, force_web: forceWeb }),
       signal,
     });
   } catch (error) {

@@ -12,12 +12,14 @@ from app.query.pipeline import QueryResult, run_query
 
 
 async def _run_query_stage(inputs: dict[str, Any]) -> QueryResult:
-    """inputs: question, session_id, and optionally an emitter (a NullEmitter when absent)."""
+    """inputs: question, session_id, and optionally an emitter (a NullEmitter when absent) and force_web."""
     emitter = inputs.get("emitter") or NullEmitter()
     token = usage_sink.set(emitter.usage)
     status_token = model_status_sink.set(emitter.model_status)
     try:
-        return await run_query(inputs["question"], inputs["session_id"], on_event=emitter.stage)
+        return await run_query(
+            inputs["question"], inputs["session_id"], on_event=emitter.stage, force_web=inputs.get("force_web", False)
+        )
     finally:
         model_status_sink.reset(status_token)
         usage_sink.reset(token)

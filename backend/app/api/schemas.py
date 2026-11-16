@@ -12,6 +12,7 @@ from app.shared.schemas.citation import Citation
 class QueryRequest(BaseModel):
     question: str
     session_id: str | None = None
+    force_web: bool = False
 
 
 class StageTiming(BaseModel):
@@ -48,6 +49,8 @@ class QueryResponse(BaseModel):
     groundedness: GroundednessResult | None = None
     safety: SafetyVerdict | None = None
     removed_claims: list[RemovedClaim] = Field(default_factory=list)
+    non_answer: bool = False
+    web_searched: bool = False
 
 
 class ErrorField(BaseModel):
@@ -97,6 +100,8 @@ def build_query_response(result: QueryResult, session_id: str, emitter: NullEmit
         groundedness=result.groundedness,
         safety=result.safety,
         removed_claims=result.removed_claims,
+        non_answer=result.non_answer,
+        web_searched=any(s is not None and s.status == "ok" for s in [result.web_search, *(sub.web_search for sub in result.sub_queries)]),
     )
 
 

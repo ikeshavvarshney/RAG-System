@@ -97,7 +97,7 @@ export default function Chat() {
     field.style.height = `${Math.min(field.scrollHeight, 160)}px`;
   }, [input]);
 
-  async function run(turnId: string, question: string) {
+  async function run(turnId: string, question: string, forceWeb = false) {
     const update = (change: (state: AnswerState) => AnswerState) =>
       setEntries((prev) =>
         prev.map((entry) =>
@@ -124,6 +124,7 @@ export default function Chat() {
             })),
         },
         controller.signal,
+        forceWeb,
       );
       update((state) => ({ ...state, result }));
     } catch (error) {
@@ -154,7 +155,19 @@ export default function Chat() {
     setEntries((prev) =>
       prev.map((entry) => (entry.kind === "turn" && entry.id === turn.id ? { ...entry, state: EMPTY_STATE } : entry)),
     );
-    void run(turn.id, turn.question);
+    if (turn.webQuestion) void run(turn.id, turn.webQuestion, true);
+    else void run(turn.id, turn.question);
+  }
+
+  function searchWeb(turn: Turn) {
+    const question = turn.state.result?.resolved_question || turn.question;
+    if (pending) return;
+    setEntries((prev) =>
+      prev.map((entry) =>
+        entry.kind === "turn" && entry.id === turn.id ? { ...entry, webQuestion: question, state: EMPTY_STATE } : entry,
+      ),
+    );
+    void run(turn.id, question, true);
   }
 
   // Saves a running answer as stopped, so the chat left behind is not stuck mid-stream.
@@ -337,6 +350,8 @@ export default function Chat() {
                             id={entry.id}
                             state={entry.state}
                             onRetry={pending ? undefined : () => retry(entry)}
+                            webSearched={Boolean(entry.webQuestion)}
+                            onWebSearch={pending ? undefined : () => searchWeb(entry)}
                           />
                         </div>
                       </div>

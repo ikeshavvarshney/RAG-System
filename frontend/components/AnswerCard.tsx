@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Citations, { AnswerBadges, AnswerText, QuestionNotes } from "@/components/Citations";
-import { Check, Copy, Retry } from "@/components/Icons";
+import { Check, Copy, Globe, Retry } from "@/components/Icons";
 import StageProgress, { type StageRow } from "@/components/StageProgress";
 import UsagePanel from "@/components/UsagePanel";
 import type { ModelStatusEvent, QueryResponse, UsageEvent } from "@/lib/api";
@@ -55,10 +55,14 @@ export default function AnswerCard({
   id,
   state,
   onRetry,
+  webSearched = false,
+  onWebSearch,
 }: {
   id: string;
   state: AnswerState;
   onRetry?: () => void;
+  webSearched?: boolean;
+  onWebSearch?: () => void;
 }) {
   const { stages, usage, modelStatus, result, error } = state;
   const running = !result && !error;
@@ -98,6 +102,20 @@ export default function AnswerCard({
         <>
           <QuestionNotes result={result} />
           <AnswerText text={result.answer} citations={result.citations} anchor={`cite-${id}`} />
+          {result.non_answer && !webSearched && (
+            <button
+              type="button"
+              onClick={onWebSearch}
+              disabled={!onWebSearch}
+              className="mt-2.5 inline-flex items-center gap-1.5 rounded-md border border-line-strong px-2.5 py-1 text-xs font-medium text-ink-2 transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent-strong disabled:opacity-50 disabled:hover:border-line-strong disabled:hover:bg-transparent disabled:hover:text-ink-2"
+            >
+              <Globe width="14" height="14" />
+              Do web search
+            </button>
+          )}
+          {result.non_answer && webSearched && (
+            <p className="mt-2 text-xs text-muted">The web search did not find an answer either.</p>
+          )}
           <AnswerBadges result={result} />
           <Citations citations={result.citations} anchor={`cite-${id}`} />
 

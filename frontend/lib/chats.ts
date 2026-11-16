@@ -1,7 +1,7 @@
 import type { AnswerState } from "@/components/AnswerCard";
 
 export type ChatEntry =
-  | { kind: "turn"; id: string; question: string; state: AnswerState }
+  | { kind: "turn"; id: string; question: string; state: AnswerState; webQuestion?: string }
   | { kind: "upload"; id: string; files: string[]; at: number };
 
 /** One conversation. Its id is the backend session id that scopes its uploads and follow-up context. */

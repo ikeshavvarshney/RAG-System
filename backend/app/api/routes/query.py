@@ -26,7 +26,7 @@ async def query(request: QueryRequest, http: Request) -> QueryResponse:
     session_id = _session_id(request)
     emitter = NullEmitter()
     result = await query_chain.ainvoke(
-        {"question": request.question, "session_id": session_id, "emitter": emitter}
+        {"question": request.question, "session_id": session_id, "emitter": emitter, "force_web": request.force_web}
     )
     response = build_query_response(result, session_id, emitter)
     log_query_outcome(response, getattr(http.state, "request_id", None))
@@ -50,7 +50,7 @@ async def query_stream(request: QueryRequest, http: Request) -> StreamingRespons
     """Answer a question, streaming pipeline progress. The answer itself arrives only in the final event."""
     session_id = _session_id(request)
     return StreamingResponse(
-        stream_query(request.question, session_id, getattr(http.state, "request_id", None)),
+        stream_query(request.question, session_id, getattr(http.state, "request_id", None), request.force_web),
         media_type="text/event-stream",
         headers=STREAM_HEADERS,
     )
