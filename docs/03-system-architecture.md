@@ -44,7 +44,7 @@ flowchart TD
 
     SPLIT --> CHUNKS["Passages<br/>deterministic ids, tagged by extraction<br/>method, chunk_type, page, scope"]
     CHUNKS --> REPLACE["Delete the document's<br/>previous passages"]
-    REPLACE --> EMB["Embedding<br/>batched, paced 0.9s/request, cached"]
+    REPLACE --> EMB["Embedding<br/>local bge-base-amu, batched, cached"]
     EMB --> VS[("Vector store<br/>Chroma")]
     VS --> KW["BM25 keyword index<br/>rebuilt from the store"]
 ```
@@ -67,7 +67,7 @@ Two limits bound this stage. Each request is capped at 60 seconds with no SDK-in
 
 **Structure-aware chunking (INGEST-03).** Passages target 500 tokens and are bounded at 200 and 800 (`CHUNK_TARGET_TOKENS`, `CHUNK_MIN_TOKENS`, `CHUNK_MAX_TOKENS`), measured with a tiktoken `cl100k_base` length function. Splits fall on structural boundaries (headings, paragraph breaks, table blocks) in preference to fixed offsets. A run of two or more consecutive markdown table rows is detected as a table and emitted whole as a `chunk_type="table"` passage even when it exceeds the maximum (D-12). The nearest preceding markdown heading is carried into each passage's `location` field, which materially improves retrieval on structured documents.
 
-**Dual indexing (INGEST-04).** Passage identifiers are deterministic: a hash of the scope, document, extraction method, chunk type, page, location, position, and text. Re-ingesting an unchanged document therefore rewrites the same passages, and before a re-ingested document is indexed its previous passages are deleted, so an edited file does not leave its old version beside the new one. Passages are embedded in batches, and each batch is written to the vector store as soon as it succeeds, so a failure partway through a long document does not discard the passages already embedded. Embedding requests are paced, because the embedding API issues one request per text rather than a true batch call, which would otherwise breach the free-tier ceiling. The BM25 keyword index is then rebuilt once from the vector store. Deriving it from the store rather than writing both in parallel is what makes the two indexes share one identifier per passage by construction: the keyword index cannot drift from the store it is built from. One passage, two indexes, one identifier.
+**Dual indexing (INGEST-04).** Passage identifiers are deterministic: a hash of the scope, document, extraction method, chunk type, page, location, position, and text. Re-ingesting an unchanged document therefore rewrites the same passages, and before a re-ingested document is indexed its previous passages are deleted, so an edited file does not leave its old version beside the new one. Passages are embedded in batches, and each batch is written to the vector store as soon as it succeeds, so a failure partway through a long document does not discard the passages already embedded. Passages are embedded on the CPU by the locally fine-tuned `bge-base-amu` model (D-54). While embeddings came from the Gemini API, requests were paced because the API issues one request per text, which would otherwise breach the free-tier ceiling; a Gemini model name in `EMBEDDING_MODEL` still selects that path. The BM25 keyword index is then rebuilt once from the vector store. Deriving it from the store rather than writing both in parallel is what makes the two indexes share one identifier per passage by construction: the keyword index cannot drift from the store it is built from. One passage, two indexes, one identifier.
 
 ---
 
@@ -136,9 +136,9 @@ flowchart TD
 
 **Hybrid retrieval (QUERY-04).** Expanded queries drive dense vector search; the resolved question drives sparse keyword search. The asymmetry is deliberate: expansions improve semantic recall, whereas BM25 performs better against the user's actual terms than against model-generated paraphrases. Both searches execute concurrently and both are filtered by document scope.
 
-**Reciprocal Rank Fusion (QUERY-05).** The two ranked lists are merged by rank position rather than by score, since cosine similarity and BM25 scores are not on comparable scales. The relative weight of the dense and sparse contributions is a configuration parameter, and is the variable manipulated in RQ1.
+**Reciprocal Rank Fusion (QUERY-05).** The two ranked lists are merged by rank position rather than by score, since cosine similarity and BM25 scores are not on comparable scales. The relative weight of the dense and sparse contributions is a configuration parameter (default 0.5), which the evaluation harness can override per run; the planned RQ1 sweep (5.4) varies it.
 
-**Sufficiency assessment (QUERY-06).** Fused results are assessed for whether they can actually answer the question, combining a cheap signal with a model judgment over the candidate passages. The signal is the best dense cosine similarity: at 0.90 or above the passages pass without a model call, below 0.75 they fail without one, and in between the model reads the top five passages in full and decides. Its verdict has three values: sufficient, partial, or insufficient. A partial verdict means the passages answer part of the question, and it names the part they leave uncovered. The model is told to resolve relative references such as "next week" or "the previous quarter" against the period the document itself covers, and to count plans and schedules as valid answers about later periods. Session uploads are never failed on the score alone, because the thresholds were calibrated on the corpus and a broad question about one uploaded document scores low against every single passage; there the model verdict always decides. When no verdict can be obtained the result leans insufficient.
+**Sufficiency assessment (QUERY-06).** Fused results are assessed for whether they can actually answer the question, combining a cheap signal with a model judgment over the candidate passages. The signal is the best dense cosine similarity: at 0.72 or above the passages pass without a model call, below 0.45 they fail without one (thresholds calibrated for `bge-base-amu`, D-50), and in between the model reads the top five passages in full and decides. Its verdict has three values: sufficient, partial, or insufficient. A partial verdict means the passages answer part of the question, and it names the part they leave uncovered. The model is told to resolve relative references such as "next week" or "the previous quarter" against the period the document itself covers, and to count plans and schedules as valid answers about later periods. Session uploads are never failed on the score alone, because the thresholds were calibrated on the corpus and a broad question about one uploaded document scores low against every single passage; there the model verdict always decides. When no verdict can be obtained the result leans insufficient.
 
 **Web fallback (QUERY-07).** When retrieval is assessed as partial or insufficient, a web search supplies supplementary context. The search query is not the raw question: a model call rewrites it from the question plus short excerpts of the three closest document passages, so the search keeps the document's subject and domain, and on a partial verdict it searches only for the uncovered part. If the rewrite fails or there are no passages, the plain question is searched. Results from a rewritten query then pass a relevance filter: each is embedded with a small local sentence-embedding model and dropped when its cosine similarity to the query is below 0.30, which removes pages that only share words with the question. Web results join the retrieved candidates rather than replacing them: they take reserved slots in the reranking pool, so a full shortlist of corpus passages cannot crowd them out, and the cross-encoder then ranks both kinds together. Web results carry a source URL rather than a document and page, and this distinction propagates through to the citations presented to the user. A failed search degrades to the corpus passages alone. When a search succeeds but every result is dropped as off-topic, the answer says so in a closing note and is not written to the cache.
 
@@ -187,9 +187,9 @@ The passage schema is the interface contract between the ingestion and query pip
 
 Two fields exist for reasons beyond ordinary operation:
 
-**`extraction_method`** records how each passage's content was obtained. RQ2 compares vision-based against OCR-based extraction, and this field is what makes the comparison possible. It must be recorded accurately from the first ingestion run onwards, including on fallback paths. A passage produced by OCR fallback but labelled as vision-extracted would silently corrupt the experiment's headline result.
+**`extraction_method`** records how each passage's content was obtained. The document viewer shows it beside each passage, and it is what would make the planned vision-versus-OCR comparison (RQ2, 5.5) possible. It must be recorded accurately on fallback paths too: a passage produced by OCR fallback but labelled as vision-extracted would misreport how its content was obtained.
 
-**`corpus_scope`** separates the persistent corpus from ad-hoc session uploads, supporting USERDOC-01. Each session has its own Chroma directory and its own keyword index rather than sharing the corpus store, so discarding a session is the removal of one directory and a session's uploads cannot contaminate the corpus that RQ1 and RQ2 are measured against.
+**`corpus_scope`** separates the persistent corpus from ad-hoc session uploads, supporting USERDOC-01. Each session has its own Chroma directory and its own keyword index rather than sharing the corpus store, so discarding a session is the removal of one directory and a session's uploads cannot contaminate the corpus that the evaluation is measured against.
 
 ### Citation model
 
@@ -218,7 +218,7 @@ backend/
       extractors/        pdf, docx, image, vision, ocr
       splitter.py        Structure-aware chunking
       chunk_ids.py       Deterministic passage identifiers
-      embedder.py        Batched, paced embedding
+      embedder.py        Batched embedding: local bge-base-amu, or Gemini
       indexer.py         Vector store + keyword index writes
       pipeline.py        Stage orchestration, per-file error isolation
     query/               Guardrails, history, cache, decomposition, expansion, retrieval, fusion,
@@ -241,6 +241,8 @@ The `shared/` package holds everything both pipelines depend on. The division be
 ## 3.6 Cross-Cutting Concerns
 
 **API key rotation (D-08).** Every outbound API call passes through a utility that round-robins across a pool of keys per provider and retries a rate-limited request on the next key.
+
+**Model routing (D-55).** Six small query stages (greeting, guardrail, history, expansion, decomposition, web query rewrite) can be served by a fine-tuned Qwen3-1.7B on a llama.cpp server. A stage goes to that model when it is listed in `QWEN_STAGES` and `QWEN_BASE_URL` is set; any error falls back to the Gemini prompt, so the pipeline runs unchanged when the server is stopped.
 
 **Caching.** Four caches: embeddings by content hash (D-29), vision responses by image, OCR results by image (D-49), and the semantic answer cache (D-21), which is a user-facing feature rather than an optimisation and is bypassed during evaluation (5.2).
 

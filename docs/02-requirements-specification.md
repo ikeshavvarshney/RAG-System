@@ -58,27 +58,25 @@ Each requirement carries a stable identifier used throughout the project documen
 
 ## 2.6 Evaluation and Research
 
-| ID | Requirement |
-|---|---|
-| **EVAL-01** | A hand-constructed question-answer set drawn from the corpus is scored using the RAGAS metrics: faithfulness, answer relevancy, context precision, and context recall. |
-| **RESEARCH-01** | Fusion weighting is ablated. Reciprocal Rank Fusion is evaluated across a range of dense/sparse balance settings, with metric deltas reported per setting. |
-| **RESEARCH-02** | Multimodal extraction is ablated. Vision-model extraction is compared against OCR-only extraction on table- and chart-dependent questions, with metric deltas reported. |
-| **PAPER-01** | A research paper is produced covering methodology, system architecture, related work, and the results of both ablation studies. |
+| ID | Requirement | Status |
+|---|---|---|
+| **EVAL-01** | A hand-constructed question-answer set drawn from the corpus is scored using the RAGAS metrics: faithfulness, answer relevancy, context precision, and context recall. | Done: 66-question AMU set, runs `baseline-amu` and `bge-amu` |
+| **PAPER-01** | A written report is produced covering the system architecture, related work, implementation and evaluation results. | Done as the project report (`report/Project_Report.docx`), which covers model adaptation instead of the ablation studies |
 
 ## 2.7 Future Scope Requirements
 
-Deferred beyond the core eight-week deliverable and not required for project completion. Attempted only if the mandatory deliverables are complete with time remaining.
+Deferred and not required for project completion.
 
 | ID | Requirement |
 |---|---|
-| **DEPLOY-01** | The frontend is deployed and reachable over the internet. |
-| **DEPLOY-02** | The backend is hosted such that the deployed frontend can reach it end to end. |
+| **RESEARCH-01** | Fusion weighting is ablated. Reciprocal Rank Fusion is evaluated across a range of dense/sparse balance settings, with metric deltas reported per setting. Designed in 5.4 and supported by the harness (`--set FUSION_DENSE_WEIGHT=...`); not run. |
+| **RESEARCH-02** | Multimodal extraction is ablated. Vision-model extraction is compared against OCR-only extraction on table- and chart-dependent questions, with metric deltas reported. Designed in 5.5; needs vision-only and OCR-only index builds, not implemented. |
 
 ---
 
 ## 2.8 Traceability
 
-31 mandatory requirements, distributed across the eight-week schedule. The frontend requirements are developed on a parallel track spanning weeks 4-6, since they depend on backend endpoints becoming available progressively rather than all at once.
+29 mandatory requirements, distributed across the eight-week schedule (RESEARCH-01 and RESEARCH-02 were moved to future scope). The frontend requirements are developed on a parallel track spanning weeks 4-6, since they depend on backend endpoints becoming available progressively rather than all at once.
 
 | Week | Stage | Requirements |
 |---|---|---|
@@ -88,12 +86,12 @@ Deferred beyond the core eight-week deliverable and not required for project com
 | 4 | Query pipeline, part 1 | QUERY-01, QUERY-02, QUERY-03, QUERY-04, QUERY-13, QUERY-15, USERDOC-01, USERDOC-02 |
 | 5 | Query pipeline, part 2 | QUERY-05, QUERY-06, QUERY-07, QUERY-08, QUERY-12 |
 | 6 | Generation and service layer | QUERY-09, QUERY-10, QUERY-11, QUERY-14, BACKEND-01 |
-| 7 | Evaluation and ablations | EVAL-01, RESEARCH-01, RESEARCH-02 |
-| 8 | Paper and demonstration | PAPER-01 |
+| 7 | Evaluation | EVAL-01 |
+| 8 | Report and demonstration | PAPER-01 |
 | 4-6 (parallel) | Web interface | FRONTEND-01, FRONTEND-02, FRONTEND-03, FRONTEND-04, FRONTEND-05 |
-| Future scope | Deployment | DEPLOY-01, DEPLOY-02 |
+| Future scope | Ablation studies | RESEARCH-01, RESEARCH-02 |
 
-**Coverage:** 31 of 31 mandatory requirements are assigned to a specific stage. No requirement is unassigned.
+**Coverage:** 29 of 29 mandatory requirements are assigned to a specific stage. No requirement is unassigned.
 
 ---
 

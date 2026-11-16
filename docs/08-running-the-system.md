@@ -13,7 +13,9 @@ Every command below is run from the repository root unless stated otherwise. Pat
 | Git Bash or a POSIX shell | any | Only for `scripts/fetch_corpus.sh`. |
 | Tesseract | 5.x | The OCR engine, used for scanned pages and when a vision call fails; vendored at `vendor/tesseract/`. |
 
-A Gemini API key is required for ingestion: vision extraction and embedding both call the API. Without one, ingestion fails at the embedding stage.
+A Gemini API key is required: vision extraction during ingestion, and sufficiency, generation and verification at query time, call the API.
+
+Embeddings are computed locally by the fine-tuned `bge-base-amu` model (D-54), loaded from `backend/data/models/bge-base-amu` (`EMBEDDING_MODEL`). The model (about 440 MB) is git-ignored: copy it into that folder from the output of [`finetune/notebooks/embedding-finetune.ipynb`](../finetune/notebooks/embedding-finetune.ipynb) or from the local backup `finetune/data/embed-final/`. The index must be built with the same model that embeds queries; setting `EMBEDDING_MODEL=gemini-embedding-001` selects Gemini embeddings but needs an index built with them.
 
 ---
 
@@ -209,7 +211,7 @@ python scripts/ingest_corpus.py --allow-truncation --summary-json run.json
 
 It ingests `data/amu_corpus/files/` by default; `--corpus-dir path/to/folder` points it elsewhere. `--allow-truncation` keeps the best pages when more pages qualify for vision than `MAX_VISION_PAGES` allows; without it such a run stops with exit code 2. Run with `--plan-vision` first to see the vision selection without any API call. The script stops at the first Gemini API error (exit code 3); running it again resumes, because vision responses, OCR results and embeddings are cached. A `429 RESOURCE_EXHAUSTED` is often the per-minute limit, so wait a few minutes and run again before assuming the daily quota is spent.
 
-A full AMU ingest (146 documents, about 2,900 pages, 4,727 passages) took about three hours on the free tier, almost all of it embedding and vision calls.
+A full AMU ingest (146 documents, about 2,900 pages, 4,727 passages) took about three hours on the free tier with Gemini embeddings, almost all of it embedding and vision calls. With the local model, embedding runs on the CPU at about 0.5 passages per second (about 2.5 hours for the whole corpus on the development laptop), so the corpus was re-embedded once on a Kaggle GPU and written into Chroma with `backend/scripts/swap_embeddings.py`; a new document of about 60 passages embeds locally in about 2 minutes.
 
 ### Through the browser
 
@@ -272,6 +274,7 @@ Limits enforced by the endpoint: 60 files per request, 50 MB per file, and `.pdf
 | `backend/data/cache/vision/` | Cached vision responses, keyed by image | No |
 | `backend/data/cache/ocr/` | Cached OCR text, keyed by image | No |
 | `backend/data/cache/embeddings/` | Cached embeddings | No |
+| `backend/data/models/bge-base-amu/` | Fine-tuned local embedding model | No |
 | `backend/data/answer_cache/` | Cached answers to earlier questions | No |
 | `data/amu_corpus/files/` | AMU corpus documents (indexed); the document viewer reads originals from here (`CORPUS_FILES_DIR`) | No |
 | `data/amu_corpus/manifest.csv`, `README.md` | AMU corpus manifest and description | Yes |
@@ -348,3 +351,26 @@ Compare two scored runs, using only the questions both answered from the corpus:
 ```bash
 python eval/compare_runs.py baseline naive
 ```
+
+---
+
+## 8.11 Fine-Tuned Query Model (Optional)
+
+Six small query stages (greeting, guardrail, history, expansion, decomposition, web query rewrite) can be served by the fine-tuned Qwen3-1.7B instead of Gemini (D-55). It runs on a llama.cpp server on AWS EC2 that is started only when needed; when it is stopped, or any call fails, the stage falls back to Gemini, so the system works without it.
+
+From `backend/`, with AWS credentials configured:
+
+```bash
+python scripts/llm_server.py create    # first time: instance, model download, API key into .env
+python scripts/llm_server.py start     # writes QWEN_BASE_URL into backend/.env
+python scripts/llm_server.py status
+python scripts/llm_server.py stop      # stop when done; compute is not billed while stopped
+```
+
+Then list the stages to route in `backend/.env` and restart the backend:
+
+```bash
+QWEN_STAGES=query_greeting,query_guardrail,query_history,query_expansion,query_decomposition,query_web_rewrite
+```
+
+An empty `QWEN_STAGES` keeps every stage on Gemini. Expect about 9 s per typical question on the model against about 3 s on Gemini. Setup details and measured speeds are in [finetune/07-serving.md](../finetune/07-serving.md).

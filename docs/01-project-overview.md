@@ -16,27 +16,29 @@ A third, secondary issue motivates part of the design: users interact with a que
 
 Build a working end-to-end retrieval-augmented generation system that:
 
-- ingests a corpus of documents spanning PDF, DOCX, and image formats (20-50 for the research evaluation; the demonstration runs over 146 official documents of Aligarh Muslim University);
+- ingests a corpus of documents spanning PDF, DOCX, and image formats (demonstrated over 146 official documents of Aligarh Muslim University);
 - extracts textual, tabular, and graphical content through a vision-language model with an OCR fallback path;
 - indexes each resulting passage for both dense and sparse retrieval;
 - answers natural-language questions with inline citations traceable to a specific document and page;
 - exposes this functionality through a web interface.
 
-### Research Objective
+### Evaluation Objective
 
-Treat two design choices as controlled experiments and report quantitative results:
+Measure answer quality with the RAGAS metric suite on a hand-constructed reference set over the AMU corpus, analyse the failures, and use the same set to measure each later change to the system.
 
-**RQ1. Fusion weighting.** In hybrid retrieval, how does varying the relative weight of dense and sparse retrieval in Reciprocal Rank Fusion affect answer quality? Specifically, does hybrid retrieval measurably outperform dense-only retrieval on this corpus, and at what balance?
+### Model Adaptation Objective
 
-**RQ2. Multimodal extraction.** Does vision-language-model extraction of tables and charts produce measurably better answers than OCR-only extraction, on questions whose answers reside in that visual content?
+Reduce dependence on the hosted API by replacing the embedding model with a local, domain-adapted one and moving six small query tasks to a fine-tuned small language model, and measure whether answer quality is preserved. This work is documented in [finetune/](../finetune/README.md).
 
-Both questions are evaluated using the RAGAS metric suite against a hand-constructed reference question-answer set.
+### Planned Research Questions (not run)
+
+Two design choices were designed as controlled experiments: **RQ1**, the dense/sparse weighting in Reciprocal Rank Fusion, and **RQ2**, vision-language extraction against OCR-only extraction on table and chart questions. The design is in [05. Research Methodology](05-research-methodology.md) and the evaluation harness supports both, but neither ablation has been run; they are future work and are not part of the project report.
 
 ### Deliverables
 
 1. The implemented system, running locally.
-2. A research paper covering methodology, architecture, related work, and the results of both ablation studies.
-3. A reproducible evaluation harness and the reference QA set.
+2. The project report (`report/Project_Report.docx`): architecture, implementation, model adaptation and evaluation results.
+3. A reproducible evaluation harness, the reference QA sets, and the run reports in `eval/`.
 4. A live demonstration.
 
 ## 1.3 Scope
@@ -51,33 +53,31 @@ Both questions are evaluated using the RAGAS metric suite against a hand-constru
 | **Conversation** | Greeting short-circuit; follow-up question resolution against recent turns |
 | **User documents** | Ad-hoc upload of up to 5 documents per session with scoped retrieval; document deletion |
 | **Interface** | Web application supporting upload, chat-style querying, citation display, live pipeline-stage feedback, and per-query token/cost reporting |
-| **Evaluation** | RAGAS scoring over a hand-built QA set; two ablation studies |
+| **Evaluation** | RAGAS scoring over a hand-built QA set; run comparison |
+| **Model adaptation** | Local embedding model fine-tuned on AMU question-passage pairs (`bge-base-amu`); Qwen3-1.7B fine-tuned with LoRA for six query tasks, served by llama.cpp on AWS EC2 with Gemini as fallback |
 
 ### Future Scope
 
-The following are deliberately deferred beyond the eight-week delivery. Each is a natural extension of the current system rather than a discarded idea, and the rationale records the constraint that defers it.
+The following are deferred. Each is a natural extension of the current system rather than a discarded idea, and the rationale records the constraint that defers it.
 
 | Deferred to future work | Rationale |
 |---|---|
-| Multi-user accounts and authentication | The current deliverable is an academic demonstration; a deployed multi-user service is a follow-on stage |
-| Production operations: rate limiting, monitoring, SLAs | Follows from the same transition to a deployed service |
-| Distributed or horizontally-scaled infrastructure | A 20-50 document corpus does not require it; warranted once corpus size grows by an order of magnitude |
-| Local GPU-based model inference | Constrained by currently available hardware; all large-model inference is API-based for now |
-| Fine-tuning or training of any model | The present contribution is system design and evaluation rather than model development; domain-adapted embedding or generation models are a subsequent research direction |
-| Public deployment: frontend to a hosting platform, backend to a reachable host | Stretch goal (DEPLOY-01, DEPLOY-02, see 2.7) |
+| The RQ1 and RQ2 ablation studies | Designed in 05 and supported by the harness; each full RAGAS run needs about a day of free judge budget, and RQ2 also needs two dedicated indexes |
+| Distributed or horizontally-scaled infrastructure | The corpus does not require it; warranted once corpus size grows by an order of magnitude |
+| Local GPU-based model inference | Constrained by currently available hardware; the fine-tuned query model runs on a CPU server |
 
 ## 1.4 Constraints
 
-**Hardware.** No dedicated GPU is available. All large-model inference, covering generation, vision extraction, and embeddings, is performed through hosted APIs. A few small components (a cross-encoder reranker, a sentence-embedding model that filters web results, and the Tesseract OCR engine) run locally on CPU, where doing so is faster and cheaper than an equivalent API call.
+**Hardware.** No dedicated GPU is available. Generation, vision extraction, sufficiency and verification run through hosted APIs. Embeddings, reranking, the web-result filter and OCR run locally on CPU. Model training and teacher inference used Kaggle's free T4 GPUs, and the fine-tuned query model is served from a small AWS EC2 instance that is started only when needed.
 
-**Cost.** The project operates entirely within free service tiers. This constrains request volume and shapes several design decisions, most visibly the multi-key rotation utility and the caching layers (see 3.6).
+**Cost.** The project operates entirely within free service tiers, plus existing AWS credits for the query-model server. This constrains request volume and shapes several design decisions, most visibly the multi-key rotation utility and the caching layers (see 3.6).
 
-**Timeline.** Eight weeks, with one major build stage per week. The schedule and its risk points are set out in [06. Implementation Plan](06-implementation-plan.md).
+**Timeline.** Eight weeks for the core system, with one major build stage per week, followed by a second phase for the AMU corpus, the evaluation and model adaptation. The schedule and its risk points are set out in [06. Implementation Plan](06-implementation-plan.md).
 
-**Corpus.** 20-50 persistently indexed documents for the research evaluation, with enough tables and charts for RQ2 (see 5.3). Ad-hoc user uploads are capped at 5 documents per session.
+**Corpus.** 146 persistently indexed AMU documents for the demonstration and evaluation. Ad-hoc user uploads are capped at 5 documents per session.
 
 **Team.** Two members, with the ingestion and query pipelines assigned to separate owners. This makes the passage schema a formal interface contract between the two halves of the system rather than an internal detail.
 
-## 1.5 Expected Outcomes
+## 1.5 Outcomes
 
-Both research questions are posed as genuine questions. A result showing that hybrid retrieval does not outperform dense-only retrieval, or that OCR-only extraction is competitive with vision extraction, would be a valid and reportable finding. The experimental design is fixed in advance in [05. Research Methodology](05-research-methodology.md) so that the outcome is determined by measurement rather than by expectation.
+The baseline evaluation on the AMU corpus reached faithfulness 0.84, answer relevancy 0.73, context precision 0.63 and context recall 0.90 over 62 scored questions; the local embedding model matched it end to end. The full results are in the project report and in `eval/`.

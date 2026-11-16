@@ -10,7 +10,7 @@ A record of the significant technical decisions taken during design, with the re
 
 *Reasoning:* the deciding factor was operational rather than qualitative. Several providers offer comparable models on comparable free tiers. Serving generation, vision, and embeddings from one provider means one credential pool to rotate and one rate limit to reason about, rather than three interacting limits whose behaviour under load is difficult to predict. Generation was first planned on a larger model (Gemini Pro, which the key cannot access, then `gemini-3.5-flash`) and was moved to the fast model to cut the cost and latency of the most expensive stage; `GENERATION_MODEL` remains a separate setting so it can be moved back.
 
-**D-02. Gemini `gemini-embedding-001` for embeddings.** Same provider and credential surface as the language models.
+**D-02. Gemini `gemini-embedding-001` for embeddings.** Same provider and credential surface as the language models. *Superseded by D-54.*
 
 *Alternative considered:* larger open-weight embedding models achieve better retrieval benchmark results. Self-hosting one requires GPU memory beyond what is available. Recorded as a limitation in the research methodology rather than presented as a neutral choice.
 
@@ -52,7 +52,7 @@ A record of the significant technical decisions taken during design, with the re
 
 *Reasoning:* see 5.3. The floor is enforced automatically because a shortfall discovered during the evaluation week cannot be remedied then.
 
-**D-53. The demonstration runs over a single-organisation corpus: Aligarh Muslim University.** 146 official AMU documents replace the general corpus in the index. The general corpus and its evaluation runs are kept for the research results.
+**D-53. The demonstration runs over a single-organisation corpus: Aligarh Muslim University.** 146 official AMU documents replace the general corpus in the index. The general corpus is kept for the planned ablation studies, which have not been run.
 
 *Reasoning:* RAG is typically deployed over one organisation's own policies, rules and forms, and an audience at AMU can check the answers against documents they know. A real, specific corpus also tests retrieval harder than the general one: long reference texts (the 478-page Academic Ordinances), many scanned pages, and documents that exist in two editions (2025-26 and 2026-27 admission supplements) with conflicting figures.
 
@@ -126,7 +126,7 @@ Because a cache hit bypasses the entire pipeline, no downstream stage can catch 
 
 *Reasoning:* a 22-million-parameter cross-encoder executes in tens of milliseconds on CPU. A hosted alternative would add a network round trip to every query, a third credential pool, and a third rate limit, in exchange for quality the local model broadly matches at this corpus size. A larger cross-encoder remains available as a drop-in replacement should reranking prove to be the accuracy bottleneck during evaluation.
 
-**D-50. Sufficiency is gated on dense similarity, with a model verdict in the uncertain band** (pass at 0.90, fail below 0.75, model verdict in between, never failed on score alone for session uploads; see 3.2).
+**D-50. Sufficiency is gated on dense similarity, with a model verdict in the uncertain band** (with `bge-base-amu` embeddings: pass at 0.72, fail below 0.45, model verdict in between; never failed on score alone for session uploads; see 3.2).
 
 *Reasoning:* fused scores carry no absolute relevance and BM25 scores are unbounded, so cosine similarity is the only usable cheap signal. The thresholds were calibrated on 24 corpus questions. The lower one was first 0.82 and was moved to 0.78 in Week 6 after answerable questions scored 0.819 (a DOCX table) and 0.801 (a broad question about one uploaded document) and were sent to web search without the passages being read; questions the corpus clearly cannot answer score 0.75 to 0.76. On the single-domain AMU corpus the 66-question eval set showed the two groups overlapping (answerable 0.760-0.925, out-of-corpus 0.761-0.841), with one answerable question at 0.760 sent to web search unread, so the lower threshold moved to 0.75 and the model verdict now decides almost every question; the upper one stays above every insufficient verdict seen (0.869). The semantic answer cache threshold moved from 0.96 to 0.975 at the same time, after different AMU questions such as full-time versus part-time Ph.D. duration scored up to 0.966. The verdict originally saw only the first 700 characters of each passage and missed answers that sat past that point, so it now reads up to 4000. A false "insufficient" is not harmless: the web results it brings in can be about unrelated meanings of the question, which is why generation is also told not to add them when the documents already answer (QUERY-09).
 
@@ -166,7 +166,19 @@ Usage figures are read from the provider's reported metadata rather than estimat
 
 ---
 
-## 7.7 Decisions Revised During Design
+## 7.7 Model Adaptation
+
+**D-54. Local fine-tuned embeddings (`bge-base-amu`) replace Gemini embeddings.** `BAAI/bge-base-en-v1.5` (110M parameters, 768 dimensions) was fully fine-tuned on 8,273 AMU question-passage pairs covering 98.2% of the corpus's chunks, and runs on the CPU.
+
+*Reasoning:* embedding four queries per question took 8.4-9.4 s through the API against about 0.4 s locally, and local embeddings remove the embedding quota and network dependence. The base model was about 3 points behind Gemini in hybrid retrieval; after fine-tuning it was ahead on 188 held-out synthetic questions (hybrid MRR 0.606 against 0.585) and level end to end on the 66-question set (run `bge-amu`, every RAGAS metric within 0.025). Its similarity scores sit lower than Gemini's, so the sufficiency and cache thresholds were recalibrated from that run (D-50; cache 0.975 to 0.93). New documents get weaker retrieval until the model is retrained with questions about them. Details: [finetune/02-embeddings.md](../finetune/02-embeddings.md).
+
+**D-55. Six small query stages can run on a fine-tuned Qwen3-1.7B, per stage, with Gemini as fallback.** Greeting, guardrail, conversational resolution, expansion, decomposition and web query rewriting were distilled from a Qwen3-14B teacher into one Qwen3-1.7B with LoRA (1.00% of parameters trained), served as a 4-bit GGUF by llama.cpp on an AWS EC2 instance started only when needed.
+
+*Reasoning:* these stages are short classification or rewriting tasks that a small model can learn, and moving them off Gemini cuts Gemini text calls per question from up to about eight to three. Sufficiency, generation, verification and vision stay on Gemini because they decide quality and safety. On held-out tests the model matched or beat the Gemini stages on all six tasks (for example decomposition 98.9% against 69.5%). The cost is latency: about 9 s for a typical question against about 3 s on Gemini, on one physical CPU core. Routing is per stage (`QWEN_STAGES`) and any error falls back to Gemini, so the server can be stopped without breaking the pipeline. Details: [finetune/](../finetune/README.md).
+
+---
+
+## 7.8 Decisions Revised During Design
 
 Recorded for completeness, as each represents a design position that was reconsidered and changed.
 
@@ -174,10 +186,13 @@ Recorded for completeness, as each represents a design position that was reconsi
 |---|---|
 | Local GPU-based inference throughout | API-based inference (D-01); no suitable hardware |
 | Command-line interface only | Full web application (FRONTEND-01 to FRONTEND-05); a demonstrable interface improves the deliverable |
-| Deployment as a mandatory requirement | Future scope (DEPLOY-01, DEPLOY-02); unrealistic in eight weeks given scope growth elsewhere |
 | Hosted reranking API | Local cross-encoder (D-25) |
 | A structure-aware OCR engine as primary and RQ2 baseline | Tesseract as the only OCR engine (D-27) |
 | Scanned pages sent to vision, overflow sent to OCR | Scanned pages straight to OCR (D-17); vision pages planned per batch (D-47) |
 | Sufficiency failed on score alone below 0.82 | Model verdict from 0.78, and always for session uploads (D-50) |
 | Fixed-size chunking | Structure-aware chunking (D-12) |
 | General-domain corpus in the index | AMU corpus for the demonstration (D-53) |
+| Gemini embeddings | Local fine-tuned `bge-base-amu` (D-54) |
+| All small query stages on Gemini | Fine-tuned Qwen3-1.7B per stage, Gemini fallback (D-55) |
+| Fine-tuning out of scope | Two fine-tuned models in phase 2 (D-54, D-55) |
+| Research paper with two ablation studies | Project report; the ablations are future work |

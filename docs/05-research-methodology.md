@@ -1,8 +1,21 @@
 # 5. Research Methodology
 
-The project's research contribution is not a new algorithm. It is a controlled evaluation of two design choices that RAG implementations routinely make without measurement, conducted on a real mixed-media corpus with a documented experimental procedure.
+The planned research contribution was not a new algorithm. It was a controlled evaluation of two design choices that RAG implementations routinely make without measurement, conducted on a real mixed-media corpus with a documented experimental procedure.
 
 This document sets out the experimental design in advance of running it. That ordering is deliberate: an evaluation designed after the results are known cannot be treated as a controlled evaluation.
+
+## Status
+
+What was run and what was not, as of November 2026:
+
+| Part | Status |
+|---|---|
+| Evaluation framework (5.2) | Applied to the AMU corpus with the 66-question set `reference_set.json`: runs `baseline-amu` and `bge-amu` ([eval/](../eval/)), plus `qwen-amu` in progress. Cache bypass, answer-source split, deterministic sampling and a different-family judge were all used as designed |
+| Repeated baseline (three runs) and naive baseline | Not run; the `naive` preset exists in the harness |
+| RQ1 fusion-weight sweep (5.4) | Not run; supported by `--set FUSION_DENSE_WEIGHT=...` |
+| RQ2 vision versus OCR (5.5) | Not run; the vision-only and OCR-only index builds are not implemented |
+
+The ablation studies are therefore future work. The rest of this chapter records their design as written before any run, so that they can be carried out later without redesign. The project report covers the evaluation that was run and the model adaptation work instead.
 
 ---
 
@@ -99,7 +112,7 @@ The corpus comprises 20-50 documents spanning PDF, DOCX, and image formats, draw
 
 **Provenance.** Every document is recorded in a manifest with its source, licence, type, and a flag for whether it contains tabular or graphical content. Reported results are conditioned on a specific corpus, and the manifest is what makes that corpus describable in the paper.
 
-**Demonstration corpus.** The deployed system answers over a separate, single-organisation corpus: 146 official documents of Aligarh Muslim University (`data/amu_corpus/`), chosen because organisational policy and rules are the setting RAG assistants are typically deployed in. The ablation results in this chapter were measured on the general corpus described above, not on the AMU corpus, and should not be read as results for it.
+**Demonstration corpus.** The demonstration system answers over a separate, single-organisation corpus: 146 official documents of Aligarh Muslim University (`data/amu_corpus/`), chosen because organisational policy and rules are the setting RAG assistants are typically deployed in. The evaluation that was run used this AMU corpus; the general corpus above was built for the ablation studies, which have not been run.
 
 **Validation.** An automated validator enforces document count, format coverage, the chart-density floor, manifest completeness, and manifest-to-filesystem consistency. It runs as a blocking gate rather than as an advisory check.
 
@@ -150,7 +163,7 @@ Two complete indexes are constructed from the same corpus, differing only in ext
 
 The query pipeline is held identical across both conditions. Only the index changes.
 
-**On disabling the fallback.** The production system falls back to OCR when vision extraction fails, which is correct behaviour for a deployed service. Retaining that fallback in the experimental index would, however, place OCR-derived passages inside the vision condition, making the comparison one of vision with OCR fallback against OCR alone rather than vision against OCR. The confound worsens as OCR quality improves, since a more capable fallback makes the two conditions more alike and shrinks the measured difference for reasons unrelated to the research question. The fallback is therefore disabled for index construction only, under an explicit flag in the evaluation harness, and the vision failure rate is reported separately.
+**On disabling the fallback.** The live system falls back to OCR when vision extraction fails, which is correct behaviour for a deployed service. Retaining that fallback in the experimental index would, however, place OCR-derived passages inside the vision condition, making the comparison one of vision with OCR fallback against OCR alone rather than vision against OCR. The confound worsens as OCR quality improves, since a more capable fallback makes the two conditions more alike and shrinks the measured difference for reasons unrelated to the research question. The fallback is therefore disabled for index construction only, under an explicit flag in the evaluation harness, and the vision failure rate is reported separately.
 
 **On the OCR baseline.** The OCR condition uses Tesseract, a conventional recognition engine, not a vision-language model: running the OCR arm through a vision-language document model would reduce the experiment to a comparison between two vision models while appearing to function normally. The engine is named in the summary of every ingestion run. Tesseract is a reading-order engine and does not recover table rows and columns; a structure-aware OCR engine was the planned baseline and was dropped because it took roughly 75 seconds per page on the available CPU (D-27). The consequence is a larger expected effect and a narrower claim: the result supports "vision extraction outperforms reading-order OCR on table and chart questions", and does not separate how much of that gain a structure-aware OCR engine would also deliver.
 

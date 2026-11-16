@@ -8,8 +8,8 @@ Eight weeks, with one major build stage per week. Each stage produces an indepen
 
 | Member | Primary responsibility |
 |---|---|
-| **Member A** | Document ingestion pipeline; evaluation harness and reference question set; multimodal extraction ablation (RQ2) |
-| **Member B** | Query pipeline; web interface; fusion weighting ablation (RQ1); research paper |
+| **Member A** | Document ingestion pipeline; evaluation harness and reference question set; multimodal extraction ablation (RQ2, not run) |
+| **Member B** | Query pipeline; web interface; fusion weighting ablation (RQ1, not run); research paper (replaced by the project report) |
 
 The division follows the system's natural seam. The ingestion pipeline writes passages; the query pipeline reads them. Provided both sides build against the agreed passage schema, they can be developed and tested independently for the majority of the project.
 
@@ -153,7 +153,9 @@ The sequencing within the week is fixed: establish baseline, resolve defects, re
 | Multi-hop | 12 | 0.78 | 0.60 | 0.41 | 0.89 |
 | Keyword | 7 | 0.82 | 0.85 | 0.79 | 1.00 |
 
-56 answers came from the corpus alone and 6 also used web results. Of the 4 out-of-corpus questions, 3 fell back to web search and 1 was declined. Retrieval usually finds the needed material (recall 0.90) but passes too many extra chunks (precision 0.63, lowest on multi-hop). Eight questions scored 0 on faithfulness: five were refusals because retrieval missed the answering section or returned the other year's admission guide (Q06, Q25, Q28, Q34, Q45), two were refusals although the answer was in the context (Q17, Q52), and one was a judge error on a correct answer (Q58). Q09 and Q18 were answered from a different AMU document or section that gives a conflicting value. The run used the earlier sufficiency cut-off of 0.78 (now 0.75, D-50), which changes the path of only Q10 and Q64. Scoring took about 1.45M judge tokens, roughly the daily free Groq budget of six keys. The full report, with per-question results and the failure analysis, is in [eval/baseline-amu-report.md](../eval/baseline-amu-report.md).
+56 answers came from the corpus alone and 6 also used web results. Of the 4 out-of-corpus questions, 3 fell back to web search and 1 was declined. Retrieval usually finds the needed material (recall 0.90) but passes too many extra chunks (precision 0.63, lowest on multi-hop). Eight questions scored 0 on faithfulness: five were refusals because retrieval missed the answering section or returned the other year's admission guide (Q06, Q25, Q28, Q34, Q45), two were refusals although the answer was in the context (Q17, Q52), and one was a judge error on a correct answer (Q58). Q09 and Q18 were answered from a different AMU document or section that gives a conflicting value. The run used the earlier sufficiency cut-off of 0.78 (later 0.75, and 0.45 after the switch to local embeddings, D-50). Scoring took about 1.45M judge tokens, roughly the daily free Groq budget of six keys. The full report, with per-question results and the failure analysis, is in [eval/baseline-amu-report.md](../eval/baseline-amu-report.md).
+
+**Status (ablations):** neither ablation study was run. The RQ1 sweep is supported by the harness but was not executed within the judge budget, and the RQ2 index builds were not implemented; both are future work (05, Status). The evaluation effort went instead into the embedding switch (run `bge-amu`, level with the baseline: every metric within 0.025, [eval/bge-amu-report.md](../eval/bge-amu-report.md)) and the fine-tuned query model (run `qwen-amu`, in progress).
 
 ---
 
@@ -171,6 +173,21 @@ The sequencing within the week is fixed: establish baseline, resolve defects, re
 **Verification:** the paper is complete with every reported figure traceable to a results file; the demonstration has been rehearsed end to end with a fallback recording captured; a clean repository checkout can be brought to a running state by following the documented setup procedure alone.
 
 The methodology and results sections are drafted in Week 7 rather than deferred here. Week 8 covers the framing sections, the demonstration, and schedule buffer, which is expected to absorb defects surfaced by the demonstration rehearsal.
+
+**Status:** the research paper was replaced by the project report (`report/Project_Report.docx`), which covers the architecture, implementation, model adaptation and evaluation results rather than the ablation studies.
+
+---
+
+### Phase 2. AMU Corpus, Evaluation and Model Adaptation
+
+After the eight-week build, the demonstration moved to the AMU corpus and the project added model adaptation. Details are in [finetune/](../finetune/README.md).
+
+| Date | Work |
+|---|---|
+| 2026-11-08 to 13 | AMU corpus collected and ingested (146 documents, 4,727 passages); 66-question AMU reference set |
+| 2026-11-14 | Baseline run `baseline-amu`; fine-tuning data generated on Kaggle (17,027 training rows); Qwen3-1.7B LoRA model trained |
+| 2026-11-15 | `bge-base-en-v1.5` fine-tuned on 8,273 AMU pairs and switched in; thresholds recalibrated; run `bge-amu`; Qwen model served from AWS EC2 with a per-stage switch |
+| In progress | Run `qwen-amu` with the fine-tuned model serving the six small stages |
 
 ---
 
@@ -202,7 +219,7 @@ The requirement set is substantial for two people in eight weeks. The following 
 | 4 | **Frontend stage monitoring** | FRONTEND-03 requires backend instrumentation not present in the original design | Instrumentation added Week 4 and exposed Week 6, resolving the dependency by sequencing |
 | 5 | **API rate limits** | Free-tier limits bind hardest during Week 7's repeated evaluation runs | Key rotation from Week 1; embedding and extraction caches; checkpointed evaluation runs that resume rather than restart |
 
-**If schedule pressure materialises,** the responses in order of preference are: confirm deployment as future scope rather than attempting it, which is already the plan; reduce the scope of frontend polish; and, if Weeks 5-6 slip materially, raise decomposition or the output guardrail layer for explicit discussion rather than reducing scope silently.
+**If schedule pressure materialises,** the responses in order of preference are: reduce the scope of frontend polish; and, if Weeks 5-6 slip materially, raise decomposition or the output guardrail layer for explicit discussion rather than reducing scope silently.
 
 The evaluation week is protected in preference to feature completeness. A system with one fewer pipeline stage and two clean ablation studies is a stronger deliverable than a feature-complete system with no measured results.
 
