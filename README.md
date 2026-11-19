@@ -34,7 +34,7 @@ RAGAS on the 66-question AMU set (62 scored, 4 out-of-corpus reported by outcome
 | [`baseline-amu`](eval/baseline-amu-report.md) | Gemini `gemini-embedding-001` | 0.84 | 0.73 | 0.63 | 0.90 |
 | [`bge-amu`](eval/bge-amu-report.md) | Local `bge-base-amu` (fine-tuned) | 0.83 | 0.71 | 0.63 | 0.89 |
 
-The local embedder is level with Gemini end to end (all metrics within 0.025) and makes the embedding step about 8 s faster per new question. The fine-tuned Qwen3-1.7B matches or beats the Gemini stages it replaces on held-out tests ([finetune/10-training-report.md](finetune/10-training-report.md)); its end-to-end run (`qwen-amu`) is in progress.
+The local embedder is level with Gemini end to end (all metrics within 0.025) and makes the embedding step about 8 s faster per new question. The fine-tuned Qwen3-1.7B matches or beats the Gemini stages it replaces on held-out tests ([finetune/10-training-report.md](finetune/10-training-report.md)); end to end (`qwen-amu`, [report](eval/qwen-amu-report.md)) it is level on single-hop and table questions but weaker on multi-hop ones, because it splits fewer compound questions, so decomposition stays on Gemini and the other five tasks run on the model.
 
 The project report is in [report/Project_Report.docx](report/Project_Report.docx).
 
@@ -77,5 +77,5 @@ flowchart TD
 | [06. Implementation Plan](docs/06-implementation-plan.md) | Schedule, work distribution, risks, status |
 | [07. Design Decisions](docs/07-design-decisions.md) | Every significant decision with its reasoning |
 | [08. Running the System](docs/08-running-the-system.md) | Setup, running, corpus, ingestion, evaluation |
-| [Evaluation reports](eval/) | [`baseline-amu`](eval/baseline-amu-report.md) and [`bge-amu`](eval/bge-amu-report.md) run reports |
+| [Evaluation reports](eval/) | [`baseline-amu`](eval/baseline-amu-report.md), [`bge-amu`](eval/bge-amu-report.md) and [`qwen-amu`](eval/qwen-amu-report.md) run reports |
 | [Fine-tuning](finetune/README.md) | Local embeddings and the fine-tuned Qwen3-1.7B: plan, data, training, serving |

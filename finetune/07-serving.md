@@ -43,3 +43,8 @@ Prompt processing runs at about 50-70 tokens/s and generation at about 7 tokens/
 - `llm.generate` routes a stage to the model when it is listed in `QWEN_STAGES` and `QWEN_BASE_URL` is set; any error (server stopped, timeout) falls back to the Gemini prompt.
 - Stages: `query_greeting`, `query_guardrail`, `query_history`, `query_expansion`, `query_decomposition`, `query_web_rewrite`. They can be switched one at a time for comparison.
 - Checked through the backend on 2026-11-15: all six stages returned correct, parseable output.
+- **Recommended setting** after the `qwen-amu` eval ([report](../eval/qwen-amu-report.md)): five stages on the model, decomposition on Gemini, because the model split none of the multi-hop questions:
+  ```
+  QWEN_STAGES=query_greeting,query_guardrail,query_history,query_expansion,query_web_rewrite
+  ```
+- Run `llm_server.py start` before the backend so `QWEN_BASE_URL` is current; with the server stopped, leave `QWEN_STAGES` empty, or every listed stage waits for a timeout before falling back.

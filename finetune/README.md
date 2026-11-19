@@ -9,7 +9,7 @@ Move embeddings to a local model and six small query tasks to one fine-tuned Qwe
 | 3 | [Datasets](03-datasets.md) | Principles, public datasets, rows per task (13,300) |
 | 4 | [Data generation](04-data-generation.md) | Qwen3-14B teacher, all-in-one Kaggle notebook, resuming |
 | 5 | [Training](05-training.md) | Base model, LoRA, settings, prompt format, Kaggle |
-| 6 | [Evaluation](06-evaluation.md) | Eval runs, baseline, pass criteria, risks |
+| 6 | [Evaluation](06-evaluation.md) | Eval runs (baseline, bge-amu, final qwen-amu), pass criteria, risks |
 | 7 | [Serving](07-serving.md) | llama.cpp on AWS EC2 (start/stop script), per-stage backend switch |
 | 8 | [Work plan](08-work-plan.md) | Order of work, status, setup checklist |
 | 9 | [Data report](09-data-report.md) | What distillation produced (main run v7 plus extra sources), the final dataset, known issues |

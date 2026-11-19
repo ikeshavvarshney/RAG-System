@@ -6,7 +6,7 @@
 |---|---|---|
 | `baseline-amu` | Done 2026-11-14 | All Gemini, the reference |
 | `bge-amu` (after the embedding swap) | Done 2026-11-15 | Level with the baseline, every metric within 0.025; thresholds recalibrated from it ([report](../eval/bge-amu-report.md)) |
-| `qwen-amu` (after the fine-tune) | Pipeline done (66 questions, 0 errors), scoring in progress; held-out task scores done ([10](10-training-report.md)) | Measure the fine-tuned model against `bge-amu` |
+| `qwen-amu` (after the fine-tune) | Done 2026-11-19 | Single-hop and table questions level or slightly better; multi-hop worse because the model split none of the 12 multi-hop questions (Gemini split 10); keep decomposition on Gemini ([report](../eval/qwen-amu-report.md)) |
 
 Each change gets its own run so its effect is not mixed with another. Each run costs about 1.45M Groq judge tokens: with six free keys, at most one run per day, and not on the same day as other Groq use.
 
@@ -40,7 +40,7 @@ Measured on the held-out test sets; these are the main signal, RAGAS is the sani
 
 ## Risks
 
-1. **Teacher mistakes are copied.** Spot-check 50 per task; review the Gemini agreement check.
+1. **Teacher mistakes are copied.** Spot-check 50 per task; review the Gemini agreement check. Seen in `qwen-amu`: decomposition matched the teacher's strict split rule on held-out rows but split no real multi-hop question.
 2. **Eval leakage.** The question pool comes from the same documents as the eval set; filter by similarity and never train on eval questions.
 3. **Input mismatch.** Stage filters applied to the data ([3](03-datasets.md), principle 1).
 4. **CPU latency.** Up to 6 calls per question on a 2-vCPU EC2 server (measured 1.4-6.8 s per call, [7](07-serving.md)). Mitigations: terse outputs, short prompts, existing skips, Qwen3-0.6B.

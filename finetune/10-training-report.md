@@ -209,3 +209,7 @@ Examples: for the Faculty Entrepreneurship Policy question Gemini's long query f
 ## Reading
 
 Against the app's current Gemini stages, the fine-tuned model is as good or better on all four tasks: greeting 98.6% against 94.4%, guardrail F1 0.96 against 0.80 on the app's policy (fewer safe questions blocked and fewer unsafe ones missed), decomposition 98.9% against 69.5%, history about even (slightly fewer resolved follow-ups, fewer needless rewrites), expansion level on retrieval (top 10: 78.2% against 77.7%), and web rewrite slightly better (80.7% of results relevant against 74.0%). Ready to wire in. Known gaps, shared with Gemini: some off-topic general questions allowed, about 12% of follow-ups unresolved, an occasional wrong refusal reason. Expansion did not beat no expansion on these single-chunk questions, for either model; the eval run measures it on real questions.
+
+## In the eval run
+
+In the full RAGAS run (`qwen-amu`, [report](../eval/qwen-amu-report.md)) five tasks held up, but decomposition kept all 12 multi-hop questions whole (Gemini split 10), costing multi-hop faithfulness (0.81 to 0.67) and recall (0.89 to 0.74). Its 98.9% held-out score measured agreement with the teacher's strict split rule, not whether a split helps retrieval. Decomposition stays on Gemini until a later version relabels it.
