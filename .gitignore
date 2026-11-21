@@ -61,5 +61,4 @@ finetune/data/
 finetune/notebooks/build_data_generation_notebook.py
 
 # Presentation speaker scripts (kept local)
-report/Script_v1_IEEE.docx
-report/Script_v2_Colloquium.docx
+report/Script_IEEE.docx
