@@ -98,7 +98,7 @@ def test_verification_unavailable_answer_is_not_cached(corpus, monkeypatch):
 
 
 def test_non_answer_is_not_cached(corpus, monkeypatch):
-    async def non_answer(question, passages=None, *, sub_contexts=None, stage=None):
+    async def non_answer(question, passages=None, *, sub_contexts=None, stage=None, web_first=False):
         return GenerationResult(answer=NOT_IN_CONTEXT, is_non_answer=True)
 
     monkeypatch.setattr(pipeline, "generate_answer", non_answer)
@@ -185,7 +185,7 @@ def test_summary_falls_back_to_a_word_boundary():
 def _answering_from(*refs):
     """A generation result citing the given passages, one claim line each."""
 
-    async def generate(question, passages=None, *, sub_contexts=None, stage=None):
+    async def generate(question, passages=None, *, sub_contexts=None, stage=None, web_first=False):
         lines = [f"Claim number {r.number} is stated in this passage for the reader [{r.number}]." for r in refs]
         return GenerationResult(answer="\n".join(lines), passages={r.number: r for r in refs})
 

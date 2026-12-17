@@ -124,7 +124,7 @@ def test_stream_has_proxy_safe_headers(client, monkeypatch):
 def test_closing_the_stream_cancels_the_pipeline(monkeypatch):
     state = {"started": asyncio.Event(), "cancelled": False}
 
-    async def hanging_run_query(question, session_id, on_event=None):
+    async def hanging_run_query(question, session_id, on_event=None, force_web=False):
         on_event(StageEvent("retrieval", "started"))
         state["started"].set()
         try:
@@ -268,7 +268,7 @@ def _generation_from(answer: str):
 
     ref = PassageRef(number=1, chunk_id="c1", kind="corpus", source_doc="report.pdf", page=3, score=0.9, snippet="s")
 
-    async def generate(question, passages=None, *, sub_contexts=None, stage=None):
+    async def generate(question, passages=None, *, sub_contexts=None, stage=None, web_first=False):
         return GenerationResult(answer=answer, passages={1: ref})
 
     return generate
@@ -279,7 +279,7 @@ def test_groundedness_score_is_null_when_verification_was_skipped(client, fake_l
     from app.query.generation import NOT_IN_CONTEXT, GenerationResult
     from app.query.verification import verify_answer
 
-    async def non_answer(question, passages=None, *, sub_contexts=None, stage=None):
+    async def non_answer(question, passages=None, *, sub_contexts=None, stage=None, web_first=False):
         return GenerationResult(answer=NOT_IN_CONTEXT, is_non_answer=True)
 
     fake_llm.replies["query_guardrail"] = '{"safe": true}'

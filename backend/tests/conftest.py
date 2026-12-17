@@ -164,11 +164,11 @@ def stub_generation(monkeypatch):
     ``generate_answer`` from app.query.generation directly, so it still exercises the real one."""
     from app.query import generation, pipeline
 
-    async def _stub(question, passages=None, *, sub_contexts=None, stage=None):
+    async def _stub(question, passages=None, *, sub_contexts=None, stage=None, web_first=False):
         from contextlib import nullcontext
 
         with stage("generation") if stage else nullcontext():
-            _, refs = generation.build_prompt(question, passages, sub_contexts)
+            _, refs = generation.build_prompt(question, passages, sub_contexts, web_first=web_first)
             if not refs:
                 return generation.GenerationResult(answer=generation.NOT_IN_CONTEXT, is_non_answer=True)
             return generation.GenerationResult(
